@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OpenComputers Web Simulator</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1f2630;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;--ac:#58a6ff;--ok:#3fb950;--warn:#d29922;--err:#f85149}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--bd);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:#238636;border-color:#2ea043}
+button.dng{background:#8e1519;border-color:#da3633}
+button.act{background:#1f3a5f;border-color:var(--ac)}
+input,select,textarea{background:#0b0f14;border:1px solid var(--bd);border-radius:6px;padding:5px 8px;min-width:0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+.mut{color:var(--mut)} .ok{color:var(--ok)} .err{color:var(--err)} .warn{color:var(--warn)} .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .row.end{justify-content:flex-end} .pad{padding:10px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--bd);font-size:12px}
+.tag{padding:1px 6px;border-radius:4px;background:#1f3a5f;font-size:11px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:50}
+.brand{font-size:15px;white-space:nowrap}
+.devbar{display:flex;gap:4px}
+.devbar button{padding:4px 9px}
+.pw{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:12px;padding:12px;align-items:start}
+main.nopanel{grid-template-columns:minmax(0,1fr)}
+main.nopanel #panel{display:none}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+#mhead{margin:0 auto 8px;text-align:center;color:var(--mut);font-size:13px}
+.display{margin:0 auto;background:#050608;border:2px solid #2b3340;border-radius:10px;padding:8px;box-shadow:0 0 0 4px #10151c,0 8px 30px rgba(0,0,0,.5);width:100%}
+.display.dev-phone{max-width:430px;border-radius:22px;padding:12px 8px}
+.display.dev-pc{max-width:900px}
+.display.dev-server{max-width:1200px}
+.display.gui{padding:0;height:580px;overflow:hidden;position:relative}
+.display.dev-phone.gui{height:620px}
+.display.dev-server.gui{height:700px}
+.display.off{min-height:260px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--mut);text-align:center}
+.term{position:relative;width:100%}
+.hid{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+.screen{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;background:#000;color:#fff;line-height:1.2;white-space:pre;overflow:hidden;cursor:text;font-variant-ligatures:none;letter-spacing:0}
+.screen .row{height:1.2em;display:block}
+#panel{background:var(--panel);border:1px solid var(--bd);border-radius:10px;overflow:hidden;min-width:0}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--bd);background:#12171e}
+.tabs button{border:0;border-radius:0;background:none;white-space:nowrap;padding:9px 12px;border-bottom:2px solid transparent}
+.tabs button.act{border-bottom-color:var(--ac);background:none;color:var(--ac)}
+.tabbody{padding:10px;max-height:calc(100vh - 140px);overflow:auto}
+.sec{margin-bottom:14px}.sec h3{margin:0 0 6px;font-size:14px}
+.card{background:#10151c;border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:8px}
+.drow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #222a33}
+.res{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 4px;border-bottom:1px solid #222a33}
+.res button,.drow button{padding:2px 7px}
+pre.log{background:#000;color:#9fe;padding:8px;border-radius:6px;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap;margin:0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100;padding:10px}
+.mbox{background:var(--panel);border:1px solid var(--bd);border-radius:10px;width:min(560px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.mbox.wide{width:min(980px,100%)}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd)}
+.mbox>:last-child{overflow:auto;min-height:0}
+.edwrap{display:flex;flex-direction:column;gap:6px;padding:8px;height:100%}
+textarea.ed{width:100%;height:min(60vh,520px);font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;resize:vertical;tab-size:2}
+#toasts{position:fixed;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:200;max-width:min(380px,92vw)}
+.toast{background:#1f2630;border:1px solid var(--bd);border-left:4px solid var(--ac);padding:8px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--err)}
+/* MiniOS */
+.desk{position:absolute;inset:0;background:radial-gradient(circle at 20% 10%,#2a4f8a 0,#14233f 55%,#0a1020 100%);color:#fff;font-size:13px;user-select:none}
+.topbar{position:absolute;left:0;right:0;top:0;height:30px;background:rgba(10,14,22,.85);display:flex;align-items:center;gap:8px;padding:0 8px;z-index:5000}
+.topbar button{padding:2px 8px;background:none;border-color:transparent}
+.menu{position:absolute;top:30px;left:6px;background:#161b22;border:1px solid var(--bd);border-radius:8px;z-index:6000;min-width:200px;padding:4px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px}
+.menu button:hover{background:#1f3a5f}
+.icons{position:absolute;top:40px;left:10px;display:flex;flex-direction:column;gap:10px;z-index:1}
+.dicon{width:84px;background:none;border:1px solid transparent;color:#fff;text-align:center;padding:6px 2px;font-size:12px;line-height:1.2}
+.dicon:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.dicon b{display:block;font-size:30px;font-weight:400}
+.wins{position:absolute;left:0;right:0;top:30px;bottom:44px;overflow:hidden}
+.win{position:absolute;display:flex;flex-direction:column;background:#161b22;border:1px solid #3b4658;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55);resize:both;min-width:260px;min-height:160px}
+.win.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;resize:none}
+.win.min{display:none}
+.wbar{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#222c3a;cursor:move;touch-action:none}
+.wbar button{padding:0 8px;line-height:22px}
+.wt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win.act .wbar{background:#2d4a7a}
+.wbody{flex:1;min-height:0;overflow:auto;background:#0d1117;color:var(--tx);user-select:text}
+.dock{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(10,14,22,.9);display:flex;align-items:center;gap:6px;padding:0 8px;z-index:5000;overflow-x:auto}
+.dock button{white-space:nowrap}
+.dock .sep{width:1px;height:24px;background:#3b4658}
+.fmroot{display:flex;flex-direction:column;height:100%;min-height:300px}
+.fmroot .bar{padding:6px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--bd)}
+.fm-list{flex:1;overflow:auto;min-height:120px}
+.fm-row{display:flex;gap:8px;padding:6px 8px;border-bottom:1px solid #1b222b;cursor:pointer;align-items:center}
+.fm-row.sel{background:#1f3a5f}
+.fm-row:hover{background:#18212c}
+.mon h4{margin:10px 0 4px}
+</style>
+<script>
+(function(){
+  var urls=["https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js","https://unpkg.com/fengari-web@0.1.4/dist/fengari-web.js"];
+  window.__fengariReady=new Promise(function(res){
+    function next(i){
+      if(window.fengari||i>=urls.length) return res(!!window.fengari);
+      var s=document.createElement('script'); s.src=urls[i];
+      s.onload=function(){res(!!window.fengari)}; s.onerror=function(){next(i+1)};
+      document.head.appendChild(s);
+    }
+    next(0);
+  });
+})();
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">⚡ <b>OpenComputers</b> Web Sim</div>
+  <div id="devbar" class="devbar"></div>
+  <span id="osbadge" class="badge"></span>
+  <span id="stbadge" class="badge"></span>
+  <div class="pw">
+    <button id="bPower" class="pri"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg> Ligar</button>
+    <button id="bReboot" title="Reinicia e executa o /init.lua mantendo todos os arquivos">🔄 Reiniciar / Boot</button>
+    <button id="bOff">⏹ Desligar</button>
+    <button id="bPanel">⚙ Painel</button>
+  </div>
+</header>
+<main id="main">
+  <section id="machine"><div id="mhead"></div><div id="display" class="display"></div></section>
+  <aside id="panel"></aside>
+</main>
+<div id="modals"></div>
+<div id="toasts"></div>
+
+<!-- ================= EEPROM padrão (BIOS em Lua) ================= -->
+<script type="text/plain" id="eeprom-default">
+-- BIOS (EEPROM) padrao: varre os volumes por ordem de prioridade,
+-- procura um /init.lua VALIDO na raiz e o executa.
+local eeprom = component.list("eeprom")()
+print("[BIOS] EEPROM: " .. tostring(component.proxy(eeprom).getLabel()))
+print("[BIOS] Varrendo volumes por prioridade de boot...")
+local booted, bootLabel
+for addr in component.list("filesystem") do
+  local fsp = component.proxy(addr)
+  local label = fsp.getLabel() or addr:sub(1, 8)
+  os.sleep(0.2)
+  io.write(string.format("  %-8s %s  ", label, addr:sub(1, 8)))
+  if fsp.exists("/init.lua") and not fsp.isDirectory("/init.lua") then
+    local handle = fsp.open("/init.lua", "r")
+    local src = ""
+    if handle then
+      repeat
+        local chunk = fsp.read(handle, math.huge)
+        src = src .. (chunk or "")
+      until not chunk
+      fsp.close(handle)
+    end
+    local fn, err = load(src, "=/init.lua", "t", _G)
+    if fn and #src > 0 then
+      print("/init.lua OK (" .. #src .. " bytes)")
+      computer.setBootAddress(addr)
+      booted, bootLabel = fn, label
+      break
+    else
+      print("/init.lua INVALIDO: " .. tostring(err or "arquivo vazio"))
+    end
+  else
+    print("sem /init.lua, continuando...")
+  end
+end
+if not booted then
+  print("")
+  error("ERRO: nenhum volume com /init.lua valido. Anexe um HDD bootavel e reinicie.", 0)
+end
+print("[BIOS] Boot a partir de " .. bootLabel .. ": executando /init.lua")
+os.sleep(0.2)
+booted()
+</script>
+
+<!-- ================= Prelúdio Lua (bibliotecas do ambiente OpenComputers) ================= -->
+<script type="text/plain" id="lua-prelude">
+local H = __host
+__host = nil
+local yield, unpack = coroutine.yield, table.unpack
+local EXITMT = {}
+local envs, tasks, openfiles = {}, {}, {}
+local nextid, current, deadline = 1, nil, 0
+
+local function F(op, ...) return H("fs", op, ...) end
+local function C(op, ...) return H("computer", op, ...) end
+local function tstr(...)
+  local t = table.pack(...)
+  for i = 1, t.n do t[i] = tostring(t[i]) end
+  return table.concat(t, "\t")
+end
+
+---------------------------------------------------------------- filesystem
+local fsl = {}
+function fsl.exists(p) return F("exists", p) == true end
+function fsl.isDirectory(p) return F("isdir", p) == true end
+function fsl.size(p) return F("size", p) or 0 end
+function fsl.read(p) return F("read", p) end
+function fsl.write(p, d) return F("write", p, d) end
+function fsl.append(p, d) return F("append", p, d) end
+function fsl.makeDirectory(p) return F("mkdir", p) end
+function fsl.remove(p) return F("remove", p) end
+function fsl.rename(a, b) return F("rename", a, b) end
+function fsl.copy(a, b) return F("copy", a, b) end
+function fsl.spaceUsed(p) return F("used", p or "/") end
+function fsl.spaceTotal(p) return F("total", p or "/") end
+function fsl.canonical(p) return F("canon", p) end
+function fsl.concat(a, b) return F("canon", tostring(a) .. "/" .. tostring(b)) end
+function fsl.isLink() return false end
+function fsl.path(p) return tostring(p):match("^(.*/)[^/]*$") or "" end
+function fsl.name(p) return tostring(p):match("([^/]*)/*$") end
+function fsl.listTable(p)
+  local s, e = F("list", p or ".")
+  if not s then return nil, e end
+  local t = {}
+  for n in s:gmatch("[^\n]+") do t[#t + 1] = n end
+  return t
+end
+function fsl.list(p)
+  local t, e = fsl.listTable(p)
+  if not t then return nil, e end
+  local i = 0
+  return function() i = i + 1 return t[i] end
+end
+
+---------------------------------------------------------------- io
+local File = {}
+File.__index = File
+File.__tostring = function(f) return f.closed and "file (closed)" or "file (" .. f.path .. ")" end
+local function flushfile(f)
+  if f.dirty then
+    f.dirty = false
+    return F("write", f.path, f.buf)
+  end
+  return true
+end
+local function cleanup(id)
+  for f in pairs(openfiles) do
+    if f.task == id then flushfile(f) openfiles[f] = nil end
+  end
+end
+local function openfile(path, mode)
+  mode = tostring(mode or "r"):gsub("b", "")
+  local m = mode:sub(1, 1)
+  local plus = mode:find("+", 1, true) ~= nil
+  local buf, err, ok
+  if m == "r" then
+    buf, err = F("read", path)
+    if not buf then return nil, tostring(path) .. ": No such file or directory" end
+  elseif m == "w" then
+    ok, err = F("write", path, "")
+    if not ok then return nil, err end
+    buf = ""
+  elseif m == "a" then
+    buf = F("read", path) or ""
+    ok, err = F("write", path, buf)
+    if not ok then return nil, err end
+  else
+    error("bad argument #2 to 'open' (invalid mode)", 2)
+  end
+  local f = setmetatable({ path = path, buf = buf, pos = 1, dirty = false, closed = false, task = current,
+    canread = (m == "r") or plus, canwrite = (m ~= "r") or plus, append = (m == "a") }, File)
+  if f.append then f.pos = #buf + 1 end
+  openfiles[f] = true
+  return f
+end
+local function chk(f) if f.closed then error("attempt to use a closed file", 3) end end
+function File:read(...)
+  chk(self)
+  if not self.canread then return nil, "Bad file descriptor" end
+  local fm = table.pack(...)
+  if fm.n == 0 then fm = { n = 1, "l" } end
+  local out, n = {}, 0
+  for i = 1, fm.n do
+    local fmt, v = fm[i], nil
+    local buf, pos = self.buf, self.pos
+    if type(fmt) == "number" then
+      if pos > #buf and fmt > 0 then v = nil
+      else v = buf:sub(pos, pos + fmt - 1); self.pos = pos + #v end
+    else
+      fmt = tostring(fmt):gsub("^%*", "")
+      local c = fmt:sub(1, 1)
+      if c == "a" then
+        v = buf:sub(pos); self.pos = #buf + 1
+      elseif c == "l" or c == "L" then
+        if pos <= #buf then
+          local s = buf:find("\n", pos, true)
+          if s then v = buf:sub(pos, c == "L" and s or s - 1); self.pos = s + 1
+          else v = buf:sub(pos); self.pos = #buf + 1 end
+        end
+      elseif c == "n" then
+        local s, e, cap = buf:find("^%s*([%+%-]?%d*%.?%d+[eE]?[%+%-]?%d*)", pos)
+        if s then v = tonumber(cap); self.pos = e + 1 end
+      else
+        error("bad argument #1 to 'read' (invalid format)", 2)
+      end
+    end
+    n = n + 1
+    out[n] = v
+    if v == nil then break end
+  end
+  return unpack(out, 1, n)
+end
+function File:write(...)
+  chk(self)
+  if not self.canwrite then return nil, "Bad file descriptor" end
+  local parts = table.pack(...)
+  for i = 1, parts.n do
+    local d = tostring(parts[i])
+    if self.append then self.pos = #self.buf + 1 end
+    if self.pos > #self.buf then self.buf = self.buf .. d
+    else self.buf = self.buf:sub(1, self.pos - 1) .. d .. self.buf:sub(self.pos + #d) end
+    self.pos = self.pos + #d
+  end
+  self.dirty = true
+  return self
+end
+function File:flush() chk(self) return flushfile(self) end
+function File:close()
+  if not self.closed then
+    local ok, err = flushfile(self)
+    self.closed = true
+    openfiles[self] = nil
+    if not ok then return nil, err end
+  end
+  return true
+end
+function File:seek(whence, off)
+  chk(self)
+  whence, off = whence or "cur", off or 0
+  local base = whence == "set" and 0 or whence == "end" and #self.buf or (self.pos - 1)
+  self.pos = math.max(0, base + off) + 1
+  return self.pos - 1
+end
+function File:lines(...)
+  local fm = table.pack(...)
+  return function() return self:read(unpack(fm, 1, fm.n)) end
+end
+function File:setvbuf() return true end
+
+local io = {}
+local stdout = {}
+local stdin = {}
+function io.open(path, mode) return openfile(path, mode) end
+function io.write(...)
+  local t = table.pack(...)
+  for i = 1, t.n do t[i] = tostring(t[i]) end
+  H("write", table.concat(t))
+  return stdout
+end
+function io.read(fmt)
+  local line = yield("read", "")
+  if line == nil then return nil end
+  fmt = tostring(fmt or "l"):gsub("^%*", "")
+  local c = fmt:sub(1, 1)
+  if c == "n" then return tonumber(line) end
+  if c == "L" then return line .. "\n" end
+  if c == "a" then
+    local acc = { line }
+    while true do
+      local l = yield("read", "")
+      if l == nil then break end
+      acc[#acc + 1] = l
+    end
+    return table.concat(acc, "\n")
+  end
+  return line
+end
+function io.lines(path, ...)
+  if path then
+    local f, err = openfile(path, "r")
+    if not f then error(err, 2) end
+    local fm = table.pack(...)
+    return function()
+      local v = f:read(unpack(fm, 1, fm.n))
+      if v == nil then f:close() end
+      return v
+    end
+  end
+  return function() return io.read("l") end
+end
+function io.close(f) if f then return f:close() end return true end
+function io.type(f)
+  if getmetatable(f) == File then return f.closed and "closed file" or "file" end
+  return nil
+end
+stdout.write = function(self, ...) io.write(...) return self end
+stdout.flush = function(self) return self end
+stdout.close = function() return true end
+stdout.setvbuf = function() return true end
+stdout.lines = function() return function() return nil end end
+stdin.read = function(self, ...) return io.read(...) end
+stdin.lines = function() return io.lines() end
+stdin.close = function() return true end
+stdin.setvbuf = function() return true end
+io.stdout, io.stderr, io.stdin = stdout, stdout, stdin
+function io.output() return stdout end
+function io.input() return stdin end
+
+---------------------------------------------------------------- os
+local oslib = { time = os.time, date = os.date, difftime = os.difftime }
+oslib.clock = os.clock or function() return H("now") / 1000 end
+function oslib.sleep(t) yield("sleep", tonumber(t) or 0) end
+function oslib.exit() error(setmetatable({}, EXITMT), 0) end
+function oslib.getenv(k)
+  local e = { HOME = "/home", USER = "root", PATH = "/bin:/usr/bin:/home/bin:.", PWD = H("shellcwd"), SHELL = "/bin/sh" }
+  return e[k]
+end
+function oslib.remove(p) return fsl.remove(p) end
+function oslib.rename(a, b) return fsl.rename(a, b) end
+function oslib.tmpname() return "/tmp/lua_" .. os.time() .. "_" .. math.random(1000, 9999) end
+
+---------------------------------------------------------------- computer
+local computer = {}
+function computer.address() return C("address") end
+function computer.tmpAddress() return C("tmp") end
+function computer.freeMemory() return C("free") end
+function computer.totalMemory() return C("total") end
+function computer.energy() return C("energy") end
+function computer.maxEnergy() return C("maxenergy") end
+function computer.uptime() return C("uptime") end
+function computer.getBootAddress() return C("bootaddr") end
+function computer.setBootAddress(a) return C("setboot", a) end
+function computer.isRobot() return C("isrobot") end
+function computer.users() return "player" end
+function computer.getArchitecture() return "Lua 5.3" end
+function computer.beep(f, d) C("beep", f or 440, d or 0.1) end
+function computer.startOS(name) return C("startos", name) end
+function computer.getOS() return C("getos") end
+function computer.shutdown(reboot)
+  C("power", reboot and true or false)
+  yield("sleep", 5)
+end
+function computer.getDeviceInfo() return {} end
+
+---------------------------------------------------------------- component
+local component = {}
+local proxies = {}
+local function clist()
+  local s = H("components") or ""
+  local t = {}
+  for line in s:gmatch("[^\n]+") do
+    local a, ty = line:match("^(.-)\t(.*)$")
+    if a then t[#t + 1] = { a, ty } end
+  end
+  return t
+end
+function component.list(filter, exact)
+  local t, i = {}, 0
+  for _, e in ipairs(clist()) do
+    if not filter or filter == "" or e[2] == filter or (not exact and e[2]:find(filter, 1, true)) then t[#t + 1] = e end
+  end
+  return function()
+    i = i + 1
+    local e = t[i]
+    if e then return e[1], e[2] end
+  end
+end
+function component.type(addr)
+  for _, e in ipairs(clist()) do if e[1] == addr then return e[2] end end
+  return nil, "no such component"
+end
+function component.isAvailable(ty) return component.list(ty, true)() ~= nil end
+function component.invoke(addr, method, ...) return H("invoke", addr, method, ...) end
+function component.getPrimary(ty)
+  local a = component.list(ty, true)()
+  if not a then error("no primary '" .. tostring(ty) .. "' available", 2) end
+  return component.proxy(a)
+end
+local function inetRequest(url)
+  if not component.isAvailable("internet") then error("nenhuma internet card instalada", 0) end
+  local ok, body = yield("http", tostring(url))
+  if not ok then error(tostring(body), 0) end
+  local data = body or ""
+  local used = false
+  local hnd = {}
+  function hnd.read() if used or data == "" then used = true; return nil end; used = true; return data end
+  function hnd.close() end
+  function hnd.finishConnect() return true end
+  function hnd.response() return 200, "OK", {} end
+  return hnd
+end
+function component.proxy(addr)
+  if proxies[addr] then return proxies[addr] end
+  local ty = component.type(addr)
+  if not ty then return nil, "no such component" end
+  local p = { address = addr, type = ty }
+  setmetatable(p, { __index = function(t, k)
+    local f
+    if ty == "internet" and k == "request" then
+      f = function(url) return inetRequest(url) end
+    elseif ty == "filesystem" and k == "list" then
+      f = function(path)
+        local s, e = H("invoke", addr, "list", path)
+        if not s then return nil, e end
+        local r = {}
+        for n in s:gmatch("[^\n]+") do r[#r + 1] = n end
+        return r
+      end
+    else
+      f = function(...) return H("invoke", addr, k, ...) end
+    end
+    rawset(t, k, f)
+    return f
+  end })
+  proxies[addr] = p
+  return p
+end
+setmetatable(component, { __index = function(t, k)
+  if type(k) == "string" then
+    local a = component.list(k, true)()
+    if a then return component.proxy(a) end
+  end
+  error("no primary '" .. tostring(k) .. "' available", 2)
+end })
+
+---------------------------------------------------------------- term / event / keyboard / etc
+local term = {}
+function term.clear() H("term", "clear") end
+function term.write(s) H("write", tostring(s)) end
+function term.setCursor(x, y) H("term", "setcursor", x, y) end
+function term.getCursor() return H("term", "getcursor") end
+function term.clearLine() H("term", "clearline") end
+function term.read() return yield("read", "") end
+function term.isAvailable() return true end
+
+local event = {}
+function event.pull(a, b)
+  local timeout, filter = -1, ""
+  if type(a) == "number" then
+    timeout = a
+    if type(b) == "string" then filter = b end
+  elseif type(a) == "string" then
+    filter = a
+  end
+  return yield("event", timeout, filter)
+end
+function event.push(name, ...) return H("push", name, ...) end
+function event.shouldInterrupt() return false end
+function computer.pullSignal(timeout) return event.pull(timeout) end
+
+local keyboard = { keys = { enter = 28, back = 14, space = 57, tab = 15, up = 200, down = 208, left = 203, right = 205,
+  escape = 1, delete = 211, home = 199, ["end"] = 207, pageUp = 201, pageDown = 209 } }
+for _, r in ipairs({ { "1234567890", 2 }, { "qwertyuiop", 16 }, { "asdfghjkl", 30 }, { "zxcvbnm", 44 } }) do
+  for i = 1, #r[1] do keyboard.keys[r[1]:sub(i, i)] = r[2] + i - 1 end
+end
+function keyboard.isControlDown() return false end
+function keyboard.isShiftDown() return false end
+function keyboard.isAltDown() return false end
+
+local text = {}
+function text.trim(s) return (tostring(s):gsub("^%s+", ""):gsub("%s+$", "")) end
+function text.split(s, sep)
+  local t = {}
+  for part in (tostring(s) .. sep):gmatch("(.-)" .. sep:gsub("%p", "%%%0")) do t[#t + 1] = part end
+  return t
+end
+
+local serialization = {}
+local function ser(v, cyc)
+  local t = type(v)
+  if t == "string" then return string.format("%q", v)
+  elseif t == "number" or t == "boolean" or t == "nil" then return tostring(v)
+  elseif t == "table" then
+    if cyc[v] then error("tabela ciclica") end
+    cyc[v] = true
+    local parts, n = {}, #v
+    for i = 1, n do parts[#parts + 1] = ser(v[i], cyc) end
+    for k, x in pairs(v) do
+      if not (math.type(k) == "integer" and k >= 1 and k <= n) then
+        local ks = (type(k) == "string" and k:match("^[%a_][%w_]*$")) and k or ("[" .. ser(k, cyc) .. "]")
+        parts[#parts + 1] = ks .. "=" .. ser(x, cyc)
+      end
+    end
+    cyc[v] = nil
+    return "{" .. table.concat(parts, ",") .. "}"
+  end
+  error("nao e possivel serializar " .. t)
+end
+function serialization.serialize(v) return ser(v, {}) end
+function serialization.unserialize(s)
+  local f, e = load("return " .. tostring(s), "=data", "t", {})
+  if not f then return nil, e end
+  local ok, r = pcall(f)
+  if ok then return r end
+  return nil, r
+end
+
+local unicode = { len = utf8.len, char = utf8.char, upper = string.upper, lower = string.lower,
+  reverse = string.reverse, isWide = function() return false end, charWidth = function() return 1 end, wlen = utf8.len }
+function unicode.sub(s, i, j)
+  local n = utf8.len(s) or #s
+  i, j = i or 1, j or n
+  if i < 0 then i = n + i + 1 end
+  if j < 0 then j = n + j + 1 end
+  if i < 1 then i = 1 end
+  if j > n then j = n end
+  if i > j then return "" end
+  return s:sub(utf8.offset(s, i), utf8.offset(s, j + 1) - 1)
+end
+
+local shell = {}
+function shell.getWorkingDirectory() return H("shellcwd") end
+function shell.resolve(p) return F("canon", p) end
+
+---------------------------------------------------------------- ambiente de execucao
+local function newenv()
+  local env = {}
+  for _, k in ipairs({ "assert", "error", "getmetatable", "ipairs", "next", "pairs", "pcall", "rawequal", "rawget",
+    "rawlen", "rawset", "select", "setmetatable", "tonumber", "tostring", "type", "xpcall", "string", "table",
+    "math", "utf8", "coroutine", "_VERSION" }) do env[k] = _G[k] end
+  env._G = env
+  env.print = function(...) H("write", tstr(...) .. "\n") end
+  env.io, env.os = io, oslib
+  env.debug = { traceback = debug.traceback }
+  env.component, env.computer, env.term, env.event = component, computer, term, event
+  env.keyboard, env.text, env.serialization, env.unicode, env.shell = keyboard, text, serialization, unicode, shell
+  env.filesystem = fsl
+  env.load = function(chunk, name, mode, e)
+    if e == nil then e = env end
+    return load(chunk, name, mode or "t", e)
+  end
+  env.loadfile = function(p, mode, e)
+    local src, err = fsl.read(p)
+    if not src then return nil, err end
+    return load(src, "=" .. p, mode or "t", e or env)
+  end
+  env.dofile = function(p)
+    local f, err = env.loadfile(p)
+    if not f then error(err, 0) end
+    return f()
+  end
+  local loaded = { component = component, computer = computer, term = term, event = event, keyboard = keyboard,
+    text = text, serialization = serialization, unicode = unicode, shell = shell, filesystem = fsl, io = io, os = oslib,
+    string = string, table = table, math = math, coroutine = coroutine, utf8 = utf8 }
+  env.package = { loaded = loaded, path = "/lib/?.lua;/usr/lib/?.lua;./?.lua;/home/?.lua" }
+  env.require = function(name)
+    if loaded[name] ~= nil then return loaded[name] end
+    local fname = tostring(name):gsub("%.", "/")
+    for tmpl in env.package.path:gmatch("[^;]+") do
+      local p = tmpl:gsub("%?", fname)
+      if fsl.exists(p) and not fsl.isDirectory(p) then
+        local fn, err = env.loadfile(p)
+        if not fn then error(err, 0) end
+        local r = fn(name, p)
+        if r == nil then r = true end
+        loaded[name] = r
+        return r
+      end
+    end
+    error("module '" .. tostring(name) .. "' not found (procurado em " .. env.package.path .. ")", 2)
+  end
+  return env
+end
+
+function __spawn(src, name, argstr, envid)
+  local env
+  if envid and envid ~= "" then
+    env = envs[envid]
+    if not env then env = newenv(); envs[envid] = env end
+  else
+    env = newenv()
+  end
+  local fn, err = load(src, "=" .. name, "t", env)
+  if not fn then return nil, err end
+  local args = {}
+  if argstr and argstr ~= "" then
+    for a in (argstr .. "\1"):gmatch("(.-)\1") do args[#args + 1] = a end
+  end
+  local id = nextid
+  nextid = nextid + 1
+  local co = coroutine.create(function() return fn(unpack(args)) end)
+  pcall(debug.sethook, co, function()
+    if H("now") > deadline then error("tempo limite excedido (loop sem os.sleep / event.pull?)", 0) end
+  end, "", 100000)
+  tasks[id] = { co = co }
+  return id
+end
+
+function __resume(id, ...)
+  local t = tasks[id]
+  if not t then return "done" end
+  current = id
+  deadline = H("now") + 6000
+  local r = table.pack(coroutine.resume(t.co, ...))
+  current = nil
+  if not r[1] then
+    tasks[id] = nil
+    cleanup(id)
+    if getmetatable(r[2]) == EXITMT then return "done" end
+    return "error", tostring(r[2])
+  end
+  if coroutine.status(t.co) == "dead" then
+    tasks[id] = nil
+    cleanup(id)
+    return "done"
+  end
+  return "yield", r[2], r[3], r[4]
+end
+
+function __kill(id)
+  tasks[id] = nil
+  cleanup(id)
+end
+
+function __check(src)
+  local f, e = load(src, "=check", "t", {})
+  if f then return true end
+  return nil, e
+end
+</script>
+
+<!-- ================= Arquivos Lua padrão (sementes dos discos) ================= -->
+<script type="text/plain" data-sets="openos" data-path="/init.lua">
+-- /init.lua  (carregado pela EEPROM)
+-- Sistema configurado neste disco: "OpenOS-V2" (CLI) ou "MiniOS" (GUI)
+local SYSTEM = "OpenOS-V2"
+
+local fs = require("filesystem")
+print("[init] volume de boot: " .. tostring(computer.getBootAddress()):sub(1, 8))
+print("[init] sistema configurado: " .. SYSTEM)
+if fs.exists("/etc/profile.lua") then
+  local ok, err = pcall(dofile, "/etc/profile.lua")
+  if not ok then print("[init] aviso em /etc/profile.lua: " .. tostring(err)) end
+end
+os.sleep(0.3)
+assert(computer.startOS(SYSTEM))
+</script>
+<script type="text/plain" data-sets="minios" data-path="/init.lua">
+-- /init.lua  (carregado pela EEPROM)
+-- Sistema configurado neste disco: "OpenOS-V2" (CLI) ou "MiniOS" (GUI)
+local SYSTEM = "MiniOS"
+
+local fs = require("filesystem")
+print("[init] volume de boot: " .. tostring(computer.getBootAddress()):sub(1, 8))
+print("[init] sistema configurado: " .. SYSTEM)
+if fs.exists("/etc/profile.lua") then
+  local ok, err = pcall(dofile, "/etc/profile.lua")
+  if not ok then print("[init] aviso em /etc/profile.lua: " .. tostring(err)) end
+end
+os.sleep(0.3)
+assert(computer.startOS(SYSTEM))
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/etc/profile.lua">
+-- executado pelo /init.lua durante o boot
+print("[profile] bem-vindo, " .. (os.getenv("USER") or "user") .. "!")
+</script>
+<script type="text/plain" data-sets="openos" data-path="/etc/motd">
+Dica: 'scan' lista todos os .lua de todos os discos; 'hdd' gerencia discos;
+'os MiniOS' troca para a interface grafica. Ctrl+C interrompe um programa.
+</script>
+<script type="text/plain" data-sets="pc-host" data-path="/etc/hostname">oc-terminal</script>
+<script type="text/plain" data-sets="server-host" data-path="/etc/hostname">oc-server</script>
+<script type="text/plain" data-sets="tablet-host" data-path="/etc/hostname">oc-tablet</script>
+<script type="text/plain" data-sets="openos minios" data-path="/bin/hello.lua">
+local name = ... or "mundo"
+print("Ola, " .. name .. "!")
+print("Maquina " .. computer.address():sub(1, 8) .. "  uptime: " .. string.format("%.1f", computer.uptime()) .. "s")
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/bin/sysinfo.lua">
+print("== Sysinfo ==")
+print("Memoria: " .. computer.freeMemory() .. " / " .. computer.totalMemory() .. " bytes")
+print("Energia: " .. math.floor(computer.energy()) .. " / " .. computer.maxEnergy())
+print("Resolucao: " .. table.concat({ component.gpu.getResolution() }, "x"))
+print("Componentes:")
+for addr, ty in component.list() do
+  local extra = ""
+  if ty == "filesystem" then
+    local p = component.proxy(addr)
+    extra = string.format("%s  %d/%d bytes", tostring(p.getLabel()), p.spaceUsed(), p.spaceTotal())
+  end
+  print(string.format("  %-11s %s %s", ty, addr:sub(1, 8), extra))
+end
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/bin/tree.lua">
+local fs = require("filesystem")
+local root = ... or "/"
+local function walk(path, prefix)
+  local list = fs.listTable(path)
+  if not list then return end
+  table.sort(list)
+  for i, name in ipairs(list) do
+    local last = (i == #list)
+    print(prefix .. (last and "`-- " or "|-- ") .. name)
+    if name:sub(-1) == "/" then
+      walk(fs.concat(path, name), prefix .. (last and "    " or "|   "))
+    end
+  end
+end
+print(root)
+walk(root, "")
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/bin/components.lua">
+for addr, ty in component.list() do
+  print(string.format("%-11s %s", ty, addr))
+end
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/lib/mathx.lua">
+local M = {}
+function M.fib(n)
+  local a, b = 0, 1
+  for _ = 1, n do a, b = b, a + b end
+  return a
+end
+function M.fact(n)
+  if n <= 1 then return 1 end
+  return n * M.fact(n - 1)
+end
+return M
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/home/demo.lua">
+-- demo: usa require() de /lib/mathx.lua e io.open para gravar um arquivo
+local mx = require("mathx")
+for i = 1, 10 do io.write(mx.fib(i), " ") end
+print()
+print("5! = " .. mx.fact(5))
+local f = assert(io.open("/home/resultado.txt", "w"))
+f:write("fib(20) = ", mx.fib(20), "\n")
+f:close()
+print("Gravado /home/resultado.txt:")
+for line in io.lines("/home/resultado.txt") do print("  " .. line) end
+</script>
+<script type="text/plain" data-sets="openos minios" data-path="/home/leiame.txt">
+Este e o seu diretorio home. Crie scripts .lua aqui (comando: edit meu.lua)
+e execute com: lua meu.lua   (ou apenas: meu)
+Tudo e salvo automaticamente no localStorage do navegador.
+</script>
+<script type="text/plain" data-sets="data" data-path="/utils/hexdump.lua">
+local path = ...
+if not path then print("uso: hexdump <arquivo>") return end
+local data = assert(filesystem.read(path))
+for i = 1, math.min(#data, 128), 16 do
+  local chunk = data:sub(i, i + 15)
+  local hex = chunk:gsub(".", function(c) return string.format("%02x ", c:byte()) end)
+  print(string.format("%04x  %-48s %s", i - 1, hex, (chunk:gsub("[^%g ]", "."))))
+end
+</script>
+<script type="text/plain" data-sets="data" data-path="/utils/wc.lua">
+local path = ...
+if not path then print("uso: wc <arquivo>") return end
+local data = assert(filesystem.read(path))
+local _, lines = data:gsub("\n", "\n")
+local _, words = data:gsub("%S+", "")
+print(lines .. " linhas  " .. words .. " palavras  " .. #data .. " bytes  " .. path)
+</script>
+<script type="text/plain" data-sets="data" data-path="/backup/notas.txt">
+Disco de dados (sem /init.lua): a BIOS o ignora e segue para o proximo volume.
+</script>
+<script type="text/plain" data-sets="apps" data-path="/apps/stats.lua">
+local fs = require("filesystem")
+local function count(path)
+  local n, bytes = 0, 0
+  local list = fs.listTable(path) or {}
+  for _, name in ipairs(list) do
+    local p = fs.concat(path, name)
+    if name:sub(-1) == "/" then
+      local a, b = count(p)
+      n, bytes = n + a, bytes + b
+    elseif name:match("%.lua$") then
+      n, bytes = n + 1, bytes + fs.size(p)
+    end
+  end
+  return n, bytes
+end
+for name in fs.list("/mnt") do
+  local n, b = count("/mnt/" .. name)
+  print(string.format("%-10s %3d arquivos .lua  %6d bytes", name, n, b))
+end
+</script>
+<script type="text/plain" data-sets="apps" data-path="/apps/gpu-demo.lua">
+local gpu = component.gpu
+local w, h = gpu.getResolution()
+local oldbg = gpu.getBackground()
+term.clear()
+for i = 0, math.min(15, h - 3) do
+  gpu.setBackground(((i * 16) << 16) | ((255 - i * 16) << 8) | 0x80)
+  gpu.fill(1, 2 + i, w, 1, " ")
+end
+gpu.setBackground(oldbg)
+gpu.set(2, 1, "GPU demo - pressione qualquer tecla")
+event.pull("key_down")
+gpu.setBackground(0x000000)
+term.clear()
+print("fim do gpu-demo")
+</script>
+<script type="text/plain" data-sets="apps" data-path="/apps/clock.lua">
+for _ = 1, 5 do
+  io.write("\r" .. os.date("%H:%M:%S"))
+  os.sleep(1)
+end
+print("\nrelogio encerrado")
+</script>
+<script type="text/plain" data-sets="tablet" data-path="/auto/patrol.lua">
+-- Requer o componente 'robot' (perfil Tablet / Robot)
+local r = component.robot
+print("Patrulha iniciada em " .. table.concat({ r.getPosition() }, ","))
+for _ = 1, 4 do
+  for _ = 1, 3 do r.forward() end
+  r.turnRight()
+  os.sleep(0.2)
+end
+print("Posicao final: " .. table.concat({ r.getPosition() }, ","))
+</script>
+<script type="text/plain" data-sets="tablet" data-path="/auto/mine.lua">
+local r = component.robot
+local mined = 0
+for i = 1, 8 do
+  local ok = r.swing()
+  r.forward()
+  mined = mined + (ok and 1 or 0)
+  print(string.format("passo %d: x,y,z,f = %s", i, table.concat({ r.getPosition() }, ",")))
+  os.sleep(0.1)
+end
+print("blocos minerados: " .. mined)
+</script>
+<script type="text/plain" data-sets="tablet" data-path="/bin/gps.lua">
+if not computer.isRobot() then print("este dispositivo nao e um robo") return end
+print("posicao (x,y,z,facing): " .. table.concat({ component.robot.getPosition() }, ", "))
+</script>
+
+<script>
+'use strict';
+(() => {
+/* =====================================================================
+ *  OpenComputers Web Simulator — núcleo
+ * ===================================================================== */
+const RED=0xFF5555,GREEN=0x55FF55,YELLOW=0xFFFF55,CYAN=0x55FFFF,BLUE=0x6699FF,GRAY=0xAAAAAA,WHITE=0xFFFFFF;
+const OS_LIST=['OpenOS-V2','MiniOS'];
+const $=(s,r=document)=>r.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const _enc=new TextEncoder();
+const ulen=s=>_enc.encode(s).length;
+const fmtB=n=>n<1024?n+' B':(n/1024).toFixed(n<10240?1:0)+' KB';
+const hex=n=>'#'+(n>>>0).toString(16).padStart(6,'0').slice(-6);
+function uuid(){
+  try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+  const q=()=>Math.floor(Math.random()*65536).toString(16).padStart(4,'0');
+  return q()+q()+'-'+q()+'-'+q()+'-'+q()+'-'+q()+q()+q();
+}
+function h(tag,props,...kids){
+  const e=document.createElement(tag); let val;
+  for(const k in (props||{})){
+    const v=props[k]; if(v==null||v===false) continue;
+    if(k==='class') e.className=v;
+    else if(k==='style') e.style.cssText=v;
+    else if(k.slice(0,2)==='on'&&typeof v==='function') e.addEventListener(k.slice(2),v);
+    else if(k==='value') val=v;
+    else if(k==='checked'||k==='disabled'||k==='selected'||k==='readOnly'||k==='placeholder') e[k]=v;
+    else e.setAttribute(k,v===true?'':String(v));
+  }
+  const add=x=>{ if(x==null||x===false) return; if(Array.isArray(x)) x.forEach(add); else e.appendChild(x.nodeType?x:document.createTextNode(String(x))); };
+  kids.forEach(add);
+  if(val!==undefined) e.value=val;
+  return e;
+}
+const listeners={};
+const on=(n,f)=>{ (listeners[n]=listeners[n]||[]).push(f); };
+const emit=(n,d)=>{ (listeners[n]||[]).forEach(f=>{ try{f(d)}catch(e){console.error(e)} }); };
+function toast(msg,kind){ const t=h('div',{class:'toast '+(kind||'')},msg); $('#toasts').appendChild(t); setTimeout(()=>t.remove(),kind==='err'?6500:3200); }
+function openModal(title,body,opt={}){
+  const ov=h('div',{class:'ov'}); const box=h('div',{class:'mbox'+(opt.wide?' wide':'')});
+  const close=()=>{ if(!ov.isConnected) return; ov.remove(); if(opt.onClose) opt.onClose(); };
+  box.append(h('div',{class:'mhead'},h('b',null,title),h('button',{onclick:close},'✕')),body);
+  ov.appendChild(box);
+  ov.addEventListener('pointerdown',e=>{ if(e.target===ov&&!opt.sticky) close(); });
+  $('#modals').appendChild(ov);
+  return {close,box,ov};
+}
+function confirmBox(msg,ok,danger){
+  return new Promise(res=>{
+    let done=false; let m;
+    const fin=v=>{ if(done) return; done=true; if(m) m.close(); res(v); };
+    const body=h('div',{class:'pad'},h('p',null,msg),h('div',{class:'row end'},h('button',{onclick:()=>fin(false)},'Cancelar'),h('button',{class:danger?'dng':'pri',onclick:()=>fin(true)},ok||'Confirmar')));
+    m=openModal('Confirmação',body,{onClose:()=>fin(false)});
+  });
+}
+function askText(title,label,def){
+  return new Promise(res=>{
+    let done=false; let m;
+    const fin=v=>{ if(done) return; done=true; if(m) m.close(); res(v); };
+    const inp=h('input',{value:def||'',style:'width:100%'});
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter') fin(inp.value.trim()||null); });
+    const body=h('div',{class:'pad'},h('p',null,label),inp,h('div',{class:'row end',style:'margin-top:10px'},h('button',{onclick:()=>fin(null)},'Cancelar'),h('button',{class:'pri',onclick:()=>fin(inp.value.trim()||null)},'OK')));
+    m=openModal(title,body,{onClose:()=>fin(null)});
+    setTimeout(()=>{ inp.focus(); inp.select(); },30);
+  });
+}
+
+/* ------------------------------------------------------------------ VFS */
+const VFS={
+  norm(p){ const out=[]; for(const s of String(p).split('/')){ if(!s||s==='.') continue; if(s==='..'){ out.pop(); continue; } out.push(s); } return '/'+out.join('/'); },
+  exists(d,p){ p=this.norm(p); return p==='/'||(p in d.files)||(p in d.dirs); },
+  isDir(d,p){ p=this.norm(p); return p==='/'||(p in d.dirs); },
+  isFile(d,p){ return this.norm(p) in d.files; },
+  touch(d){ if(!d.volatile) save(); },
+  mkdirp(d,p){
+    p=this.norm(p); let cur='';
+    for(const s of p.split('/').filter(Boolean)){ cur+='/'+s; if(cur in d.files) throw new Error('já existe um arquivo em '+cur); d.dirs[cur]=1; }
+    this.touch(d);
+  },
+  read(d,p){ p=this.norm(p); if(!(p in d.files)) throw new Error(this.isDir(d,p)?'é um diretório: '+p:'arquivo não encontrado: '+p); return d.files[p]; },
+  write(d,p,data,append){
+    p=this.norm(p); if(p==='/'||(p in d.dirs)) throw new Error('é um diretório: '+p);
+    data=String(data); const old=d.files[p]; const nv=(append&&old!=null)?old+data:data;
+    if(d.capacity){ const add=ulen(nv)-(old!=null?ulen(old):0); if(add>0&&this.used(d)+add>d.capacity) throw new Error('sem espaço no disco'); }
+    const par=p.slice(0,p.lastIndexOf('/'))||'/';
+    if(par!=='/'&&!(par in d.dirs)) this.mkdirp(d,par);
+    d.files[p]=nv; this.touch(d);
+  },
+  list(d,p){
+    p=this.norm(p); if(!this.isDir(d,p)) throw new Error('não é um diretório: '+p);
+    const pre=p==='/'?'/':p+'/'; const set=new Set();
+    const add=(k,isd)=>{ if(k.startsWith(pre)&&k.length>pre.length){ const rest=k.slice(pre.length); const i=rest.indexOf('/'); if(i<0) set.add(isd?rest+'/':rest); else set.add(rest.slice(0,i)+'/'); } };
+    for(const k in d.files) add(k,false);
+    for(const k in d.dirs) add(k,true);
+    return [...set].sort((a,b)=>a.localeCompare(b));
+  },
+  remove(d,p){
+    p=this.norm(p); if(p==='/') throw new Error('não é possível remover a raiz');
+    if(!this.exists(d,p)) throw new Error('não encontrado: '+p);
+    const pre=p+'/'; delete d.files[p]; delete d.dirs[p];
+    for(const k of Object.keys(d.files)) if(k.startsWith(pre)) delete d.files[k];
+    for(const k of Object.keys(d.dirs)) if(k.startsWith(pre)) delete d.dirs[k];
+    this.touch(d);
+  },
+  size(d,p){ p=this.norm(p); return (p in d.files)?ulen(d.files[p]):0; },
+  used(d){ let n=0; for(const k in d.files) n+=ulen(d.files[k]); return n; }
+};
+function copyNode(sd,sp,dd,dp){
+  sp=VFS.norm(sp); dp=VFS.norm(dp);
+  if(VFS.isFile(sd,sp)){ VFS.write(dd,dp,sd.files[sp]); return; }
+  if(VFS.isDir(sd,sp)){
+    if(sd===dd&&(dp+'/').startsWith(sp==='/'?'//':sp+'/')) throw new Error('não é possível copiar um diretório para dentro de si mesmo');
+    VFS.mkdirp(dd,dp); const pre=sp==='/'?'/':sp+'/';
+    for(const k of Object.keys(sd.dirs)) if(k.startsWith(pre)) VFS.mkdirp(dd,dp+'/'+k.slice(pre.length));
+    for(const k of Object.keys(sd.files)) if(k.startsWith(pre)) VFS.write(dd,dp+'/'+k.slice(pre.length),sd.files[k]);
+    return;
+  }
+  throw new Error('não encontrado: '+sp);
+}
+
+/* ------------------------------------------------------- estado + sementes */
+const KEY='opencomputers.websim.state.v1';
+const SEEDS=(()=>{
+  const m={};
+  document.querySelectorAll('script[type="text/plain"][data-sets]').forEach(s=>{
+    const txt=s.textContent.replace(/^\r?\n/,'');
+    s.dataset.sets.split(/\s+/).filter(Boolean).forEach(set=>{ (m[set]=m[set]||{})[s.dataset.path]=txt; });
+  });
+  return m;
+})();
+const EEPROM_DEFAULT=()=>$('#eeprom-default').textContent.replace(/^\r?\n/,'');
+const TIER_RES={1:[50,16],2:[80,25],3:[160,50]};   // máximo de resolução por tier (OpenComputers)
+const DEV_DEF={
+  phone:{icon:'📱',name:'Tablet / Robot',short:'Tablet',profile:'phone',res:[50,16],ram:262144,tier:1,os:'OpenOS-V2'},
+  pc:{icon:'🖥',name:'Computador / Terminal',short:'Computador',profile:'pc',res:[80,25],ram:524288,tier:2,os:'OpenOS-V2'},
+  server:{icon:'💻',name:'Servidor / PC',short:'Servidor',profile:'server',res:[120,36],ram:2097152,tier:3,os:'MiniOS'}
+};
+function rebuildDirs(d){
+  for(const p in d.files){ let cur=''; const parts=p.split('/').filter(Boolean); parts.pop(); for(const s of parts){ cur+='/'+s; d.dirs[cur]=1; } }
+}
+function newDisk(id,label,device,sets,capacity){
+  const d={id,label,uuid:uuid(),device,capacity:capacity||2097152,files:{},dirs:{}};
+  (sets||[]).forEach(s=>Object.assign(d.files,SEEDS[s]||{}));
+  rebuildDirs(d); return d;
+}
+function newDevice(id){
+  const def=DEV_DEF[id];
+  return {id,icon:def.icon,name:def.name,short:def.short,profile:def.profile,res:def.res.slice(),ram:def.ram,tier:def.tier,inet:true,bootOrder:[],activeOS:def.os,
+    eeprom:{label:'EEPROM (Lua BIOS)',code:EEPROM_DEFAULT(),data:''},
+    addrs:{computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid()}};
+}
+function defaultState(){
+  const S={v:1,current:'pc',devices:{phone:newDevice('phone'),pc:newDevice('pc'),server:newDevice('server')},hdds:[]};
+  const add=(n,dev,sets)=>{ S.hdds.push(newDisk('hdd'+n,'HDD '+n,dev,sets)); S.devices[dev].bootOrder.push('hdd'+n); };
+  add(1,'pc',['openos','pc-host']);
+  add(2,'pc',['data']);
+  add(3,'server',['minios','server-host']);
+  add(4,'server',['apps']);
+  add(5,'phone',['openos','tablet','tablet-host']);
+  S.devices.server.bootOrder=['hdd4','hdd3'];   // HDD 4 não tem /init.lua: demonstra a varredura continuando
+  return S;
+}
+function migrate(s){
+  if(!s||s.v!==1||!s.devices||!Array.isArray(s.hdds)) throw new Error('formato de estado inválido');
+  for(const id of Object.keys(DEV_DEF)){
+    const d=s.devices[id]||(s.devices[id]=newDevice(id)); const def=DEV_DEF[id];
+    Object.assign(d,{id,icon:def.icon,name:def.name,short:def.short,profile:def.profile});
+    d.res=d.res||def.res.slice(); d.ram=d.ram||def.ram; d.tier=TIER_RES[d.tier]?d.tier:def.tier;
+    { const mx=TIER_RES[d.tier]; if(d.res[0]>mx[0]||d.res[1]>mx[1]) d.res=mx.slice(); } d.activeOS=OS_LIST.includes(d.activeOS)?d.activeOS:def.os;
+    d.eeprom=d.eeprom||{}; d.eeprom.label=d.eeprom.label||'EEPROM (Lua BIOS)'; if(typeof d.eeprom.code!=='string'||!d.eeprom.code.trim()) d.eeprom.code=EEPROM_DEFAULT(); d.eeprom.data=d.eeprom.data||'';
+    d.addrs=Object.assign({computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid()},d.addrs||{});
+    d.bootOrder=Array.isArray(d.bootOrder)?d.bootOrder:[]; d.inet=d.inet!==false;
+  }
+  s.hdds=s.hdds.filter(x=>x&&x.id&&typeof x.files==='object');
+  const seen=new Set();
+  s.hdds.forEach(x=>{ x.label=x.label||x.id.toUpperCase(); x.uuid=x.uuid||uuid(); x.capacity=x.capacity||2097152; x.files=x.files||{}; x.dirs=x.dirs||{}; if(!s.devices[x.device]) x.device='pc'; rebuildDirs(x); seen.add(x.id); });
+  for(const id of Object.keys(s.devices)){
+    const d=s.devices[id]; d.bootOrder=d.bootOrder.filter(i=>s.hdds.some(x=>x.id===i&&x.device===id));
+    s.hdds.filter(x=>x.device===id&&!d.bootOrder.includes(x.id)).forEach(x=>d.bootOrder.push(x.id));
+  }
+  if(!s.devices[s.current]) s.current='pc';
+  return s;
+}
+let storage=null, storageOK=false, memStore={};
+try{ storage=window.localStorage; storage.setItem('__oc_t','1'); storage.removeItem('__oc_t'); storageOK=true; }catch(e){ storage=null; storageOK=false; }
+function loadState(){
+  let raw=null;
+  try{ raw=storage?storage.getItem(KEY):(memStore[KEY]||null); }catch(e){ raw=null; }
+  if(raw){
+    try{ return migrate(JSON.parse(raw)); }
+    catch(e){ console.warn('estado salvo inválido:',e); try{ storage&&storage.setItem(KEY+'.corrompido',raw); }catch(_){} }
+  }
+  return defaultState();
+}
+let state=loadState();
+let saveT=0, saveWarned=false;
+function persistNow(){
+  clearTimeout(saveT); saveT=0;
+  const json=JSON.stringify(state);
+  try{ if(!storage) throw new Error('localStorage indisponível'); storage.setItem(KEY,json); storageOK=true; }
+  catch(e){ memStore[KEY]=json; storageOK=false; if(!saveWarned){ saveWarned=true; toast('localStorage falhou ('+e.message+'). Dados só em memória — use Exportar!','err'); } }
+  emit('save',{ok:storageOK,bytes:json.length}); updateBadges();
+}
+function save(){ if(saveT) return; saveT=setTimeout(persistNow,150); }
+addEventListener('beforeunload',persistNow);
+addEventListener('pagehide',persistNow);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) persistNow(); });
+
+const diskById=id=>state.hdds.find(x=>x.id===id);
+function deviceDisks(devId){
+  const dev=state.devices[devId]; const mine=state.hdds.filter(x=>x.device===devId); const out=[];
+  dev.bootOrder.forEach(id=>{ const d=mine.find(x=>x.id===id); if(d&&!out.includes(d)) out.push(d); });
+  mine.forEach(d=>{ if(!out.includes(d)) out.push(d); });
+  return out;
+}
+function initStatus(d){
+  const src=d.files['/init.lua'];
+  if(src==null) return 'missing';
+  if(!src.trim()) return 'invalid';
+  if(luaReady){ try{ if(!callLua('__check',src)[0]) return 'invalid'; }catch(e){} }
+  return 'ok';
+}
+
+/* ----------------------------------------------------- contextos / fs de máquina */
+function makeCtx(devId,rootId){
+  return {devId,rootId:rootId||null,t0:performance.now(),robot:{x:0,y:0,z:0,f:0},
+    tmp:{id:'tmp',label:'tmpfs',files:{},dirs:{},capacity:524288,volatile:true,uuid:'tmpfs-'+devId}};
+}
+const ctxDisks=ctx=>deviceDisks(ctx.devId);
+function rootDisk(ctx){ return (ctx.rootId&&diskById(ctx.rootId))||ctx.tmp; }
+const absPath=(cwd,p)=>{ p=String(p); return VFS.norm(p.startsWith('/')?p:(cwd||'/')+'/'+p); };
+function mres(ctx,abs){
+  if(abs==='/tmp'||abs.startsWith('/tmp/')) return {d:ctx.tmp,rel:abs.slice(4)||'/'};
+  if(abs.startsWith('/mnt/')){
+    const rest=abs.slice(5); const i=rest.indexOf('/'); const id=i<0?rest:rest.slice(0,i);
+    const d=ctxDisks(ctx).find(x=>x.id===id);
+    if(d) return {d,rel:i<0?'/':rest.slice(i)};
+  }
+  return {d:rootDisk(ctx),rel:abs};
+}
+function fsx(ctx,cwd,op,p,q){
+  const abs=absPath(cwd,p); const isMnt=abs==='/mnt'; const r=isMnt?null:mres(ctx,abs);
+  switch(op){
+    case 'canon': return abs;
+    case 'exists': return isMnt||VFS.exists(r.d,r.rel);
+    case 'isdir': return isMnt||VFS.isDir(r.d,r.rel);
+    case 'size': return isMnt?0:VFS.size(r.d,r.rel);
+    case 'read': if(isMnt) throw new Error('é um diretório'); return VFS.read(r.d,r.rel);
+    case 'write': if(isMnt) throw new Error('é um diretório'); VFS.write(r.d,r.rel,q==null?'':q); return true;
+    case 'append': VFS.write(r.d,r.rel,q==null?'':q,true); return true;
+    case 'mkdir': if(isMnt) return true; if(VFS.isFile(r.d,r.rel)) throw new Error('já existe um arquivo'); VFS.mkdirp(r.d,r.rel); return true;
+    case 'remove': if(isMnt||r.rel==='/') throw new Error('não é possível remover ponto de montagem/raiz'); VFS.remove(r.d,r.rel); return true;
+    case 'list': {
+      let names;
+      if(isMnt) names=ctxDisks(ctx).map(d=>d.id+'/');
+      else{ names=VFS.list(r.d,r.rel); if(abs==='/'){ ['mnt/','tmp/'].forEach(x=>{ if(!names.includes(x)) names.push(x); }); names.sort((a,b)=>a.localeCompare(b)); } }
+      return names.join('\n');
+    }
+    case 'rename': case 'copy': {
+      const abs2=absPath(cwd,q); if(abs2==='/mnt') throw new Error('destino inválido'); const r2=mres(ctx,abs2);
+      if(!VFS.exists(r.d,r.rel)) throw new Error('não encontrado: '+abs);
+      if(VFS.exists(r2.d,r2.rel)) throw new Error('o destino já existe: '+abs2);
+      if(op==='rename'&&r.rel==='/') throw new Error('não é possível mover ponto de montagem/raiz');
+      copyNode(r.d,r.rel,r2.d,r2.rel); if(op==='rename') VFS.remove(r.d,r.rel);
+      return true;
+    }
+    case 'used': return isMnt?0:VFS.used(r.d);
+    case 'total': return isMnt?0:r.d.capacity;
+  }
+  throw new Error('operação desconhecida: '+op);
+}
+
+/* ------------------------------------------------------------- ponte Fengari */
+let L=null,lua,lauxlib,lualib,to_luastring,to_jsstring,luaReady=false,luaErr='';
+let curTask=null;
+const TASKS=new Map();
+function lstr(Ls,i){ const b=lua.lua_tolstring(Ls,i); return b===null?null:to_jsstring(b,undefined,undefined,true); }
+function getArg(Ls,i){
+  switch(lua.lua_type(Ls,i)){
+    case lua.LUA_TNIL: case lua.LUA_TNONE: return null;
+    case lua.LUA_TBOOLEAN: return !!lua.lua_toboolean(Ls,i);
+    case lua.LUA_TNUMBER: return lua.lua_tonumber(Ls,i);
+    case lua.LUA_TSTRING: return lstr(Ls,i);
+    default: return null;
+  }
+}
+function pushVal(Ls,v){
+  if(v===null||v===undefined) lua.lua_pushnil(Ls);
+  else if(typeof v==='boolean') lua.lua_pushboolean(Ls,v);
+  else if(typeof v==='number'){ if(Number.isInteger(v)&&Math.abs(v)<2147483647) lua.lua_pushinteger(Ls,v); else lua.lua_pushnumber(Ls,v); }
+  else lua.lua_pushstring(Ls,to_luastring(String(v)));
+}
+function callLua(fname,...args){
+  if(!luaReady) throw new Error(luaErr||'Lua indisponível');
+  lua.lua_getglobal(L,to_luastring(fname));
+  args.forEach(a=>pushVal(L,a));
+  const st=lua.lua_pcall(L,args.length,lua.LUA_MULTRET,0);
+  if(st!==lua.LUA_OK){ const m=lstr(L,-1); lua.lua_settop(L,0); throw new Error(m||'erro Lua'); }
+  const n=lua.lua_gettop(L); const out=[];
+  for(let i=1;i<=n;i++) out.push(getArg(L,i));
+  lua.lua_settop(L,0);
+  return out;
+}
+function initLua(){
+  const F=window.fengari;
+  if(!F||!F.lua||!F.lauxlib||!F.lualib) throw new Error('Fengari não carregou (sem internet / CDN bloqueado?)');
+  ({lua,lauxlib,lualib,to_luastring,to_jsstring}=F);
+  L=lauxlib.luaL_newstate(); lualib.luaL_openlibs(L);
+  lua.lua_pushjsfunction(L,function(Ls){
+    const n=lua.lua_gettop(Ls); const name=lstr(Ls,1); const args=[];
+    for(let i=2;i<=n;i++) args.push(getArg(Ls,i));
+    try{
+      const fn=HOST[name]; if(!fn) throw new Error('host: '+name);
+      const r=fn(...args);
+      if(r===undefined) return 0;
+      if(Array.isArray(r)){ r.forEach(v=>pushVal(Ls,v)); return r.length; }
+      pushVal(Ls,r); return 1;
+    }catch(e){ pushVal(Ls,null); pushVal(Ls,String((e&&e.message)||e)); return 2; }
+  });
+  lua.lua_setglobal(L,to_luastring('__host'));
+  const src=to_luastring($('#lua-prelude').textContent);
+  let st=lauxlib.luaL_loadbuffer(L,src,src.length,to_luastring('=prelude'));
+  if(st===lua.LUA_OK) st=lua.lua_pcall(L,0,0,0);
+  if(st!==lua.LUA_OK){ const m=lstr(L,-1); throw new Error('prelúdio Lua: '+m); }
+  luaReady=true;
+}
+
+/* ------------------------------------------------------------ componentes */
+function ctxComponents(ctx){
+  const dev=state.devices[ctx.devId]; const a=dev.addrs; const out=[];
+  out.push({addr:a.computer,type:'computer',label:dev.name});
+  out.push({addr:a.eeprom,type:'eeprom',label:dev.eeprom.label});
+  out.push({addr:a.gpu,type:'gpu',label:'GPU T'+dev.tier});
+  out.push({addr:a.screen,type:'screen',label:dev.res[0]+'x'+dev.res[1]});
+  out.push({addr:a.keyboard,type:'keyboard',label:''});
+  ctxDisks(ctx).forEach(d=>out.push({addr:d.uuid,type:'filesystem',label:d.label+'  '+fmtB(VFS.used(d))+'/'+fmtB(d.capacity)}));
+  if(dev.profile==='phone') out.push({addr:a.robot,type:'robot',label:'robot'});
+  if(dev.inet) out.push({addr:a.inet,type:'internet',label:'Internet Card'});
+  return out;
+}
+const HANDLES=new Map(); let hseq=1;
+function gpuCall(t,m,a){
+  const s=t.term.screen, dev=state.devices[t.ctx.devId];
+  switch(m){
+    case 'set': s.setText(a[0],a[1],String(a[2])); return [true];
+    case 'fill': s.fillRect(a[0]|0,a[1]|0,a[2]|0,a[3]|0,String(a[4])); return [true];
+    case 'copy': s.copyRect(a[0]|0,a[1]|0,a[2]|0,a[3]|0,a[4]|0,a[5]|0); return [true];
+    case 'get': return s.getCell(a[0]|0,a[1]|0);
+    case 'setForeground': { const o=s.fg; s.fg=(a[0]|0)&0xFFFFFF; return [o]; }
+    case 'setBackground': { const o=s.bg; s.bg=(a[0]|0)&0xFFFFFF; return [o]; }
+    case 'getForeground': return [s.fg];
+    case 'getBackground': return [s.bg];
+    case 'getResolution': return [s.w,s.h];
+    case 'maxResolution': return TIER_RES[dev.tier].slice();
+    case 'setResolution': { const w=a[0]|0,hh=a[1]|0; const mx=TIER_RES[dev.tier]; if(w<1||hh<1||w>mx[0]||hh>mx[1]) throw new Error('resolução acima do máximo do tier '+dev.tier+' ('+mx.join('x')+')'); s.setRes(w,hh); return [true]; }
+    case 'getDepth': return [8];
+    case 'setDepth': return [8];
+    case 'bind': case 'getScreen': return [dev.addrs.screen];
+  }
+  throw new Error('gpu: método inexistente '+m);
+}
+function eepromCall(dev,m,a){
+  const e=dev.eeprom;
+  switch(m){
+    case 'get': return [e.code];
+    case 'set': e.code=String(a[0]||''); save(); emit('eeprom',{device:dev.id}); return [];
+    case 'getLabel': return [e.label];
+    case 'setLabel': e.label=String(a[0]||'EEPROM'); save(); return [e.label];
+    case 'getSize': return [4096];
+    case 'getDataSize': return [256];
+    case 'getData': return [e.data];
+    case 'setData': e.data=String(a[0]||''); save(); return [];
+    case 'getChecksum': { let x=0; for(const c of e.code) x=(x*31+c.charCodeAt(0))>>>0; return [x.toString(16).padStart(8,'0')]; }
+    case 'makeReadonly': return [false];
+  }
+  throw new Error('eeprom: método inexistente '+m);
+}
+function diskCall(d,m,a){
+  switch(m){
+    case 'getLabel': return [d.label];
+    case 'setLabel': d.label=String(a[0]||d.label); save(); return [d.label];
+    case 'isReadOnly': return [false];
+    case 'spaceTotal': return [d.capacity];
+    case 'spaceUsed': return [VFS.used(d)];
+    case 'exists': return [VFS.exists(d,a[0])];
+    case 'isDirectory': return [VFS.isDir(d,a[0])];
+    case 'size': return [VFS.size(d,a[0])];
+    case 'lastModified': return [0];
+    case 'list': return [VFS.list(d,a[0]||'/').join('\n')];
+    case 'makeDirectory': VFS.mkdirp(d,a[0]); return [true];
+    case 'remove': VFS.remove(d,a[0]); return [true];
+    case 'rename': { if(VFS.exists(d,a[1])) throw new Error('o destino já existe'); copyNode(d,a[0],d,a[1]); VFS.remove(d,a[0]); return [true]; }
+    case 'open': {
+      const p=VFS.norm(a[0]); const mode=String(a[1]||'r')[0];
+      if(mode==='r'){ if(!VFS.isFile(d,p)) return [null,p]; }
+      else if(mode==='w') VFS.write(d,p,'');
+      else if(mode==='a'){ if(!VFS.isFile(d,p)) VFS.write(d,p,''); }
+      else throw new Error('modo inválido');
+      const id=hseq++; HANDLES.set(id,{d,p,mode,pos:mode==='a'?d.files[p].length:0}); return [id];
+    }
+    case 'read': {
+      const hd=HANDLES.get(a[0]); if(!hd) throw new Error('handle inválido'); const c=VFS.read(hd.d,hd.p);
+      if(hd.pos>=c.length) return [null];
+      const n=a[1]==null?c.length:a[1]; const s=c.slice(hd.pos,hd.pos+n); hd.pos+=s.length; return [s];
+    }
+    case 'write': { const hd=HANDLES.get(a[0]); if(!hd||hd.mode==='r') throw new Error('handle inválido'); VFS.write(hd.d,hd.p,String(a[1]),true); return [true]; }
+    case 'seek': { const hd=HANDLES.get(a[0]); if(!hd) throw new Error('handle inválido'); const len=VFS.read(hd.d,hd.p).length; const w=a[1]||'cur',o=a[2]||0; hd.pos=Math.max(0,Math.min(len,(w==='set'?0:w==='end'?len:hd.pos)+o)); return [hd.pos]; }
+    case 'close': HANDLES.delete(a[0]); return [true];
+  }
+  throw new Error('filesystem: método inexistente '+m);
+}
+function robotCall(ctx,m,a){
+  const r=ctx.robot; const dx=[0,1,0,-1],dz=[1,0,-1,0];
+  switch(m){
+    case 'forward': r.x+=dx[r.f]; r.z+=dz[r.f]; return [true];
+    case 'back': r.x-=dx[r.f]; r.z-=dz[r.f]; return [true];
+    case 'up': r.y++; return [true];
+    case 'down': r.y--; return [true];
+    case 'turnLeft': r.f=(r.f+3)%4; return [true];
+    case 'turnRight': r.f=(r.f+1)%4; return [true];
+    case 'swing': return [Math.random()<.6,'block'];
+    case 'place': case 'use': return [true];
+    case 'detect': return [false,'air'];
+    case 'inventorySize': return [16];
+    case 'select': return [a[0]||1];
+    case 'name': return ['tablet-bot'];
+    case 'getPosition': return [r.x,r.y,r.z,r.f];
+  }
+  throw new Error('robot: método inexistente '+m);
+}
+function invoke(t,addr,m,a){
+  const ctx=t.ctx, dev=state.devices[ctx.devId], ad=dev.addrs;
+  if(addr===ad.gpu) return gpuCall(t,m,a);
+  if(addr===ad.eeprom) return eepromCall(dev,m,a);
+  if(addr===ad.screen){ switch(m){ case 'isOn': return [true]; case 'turnOn': case 'turnOff': return [true,true]; case 'getAspectRatio': return [2,1]; case 'getKeyboards': return [ad.keyboard]; default: return []; } }
+  if(addr===ad.robot&&dev.profile==='phone') return robotCall(ctx,m,a);
+  if(addr===ad.inet){ switch(m){ case 'isHttpEnabled': return [true]; case 'isTcpEnabled': return [false]; case 'maxReadBufferSize': return [2048]; default: throw new Error('internet: método não suportado: '+m); } }
+  if(addr===ad.keyboard||addr===ad.computer) return [];
+  const disk=ctxDisks(ctx).find(x=>x.uuid===addr);
+  if(disk) return diskCall(disk,m,a);
+  throw new Error('componente inexistente: '+addr);
+}
+let actx=null;
+function beep(f,d){
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=f||440; g.gain.value=.05; o.connect(g); g.connect(actx.destination); o.start(); setTimeout(()=>o.stop(),Math.min(2000,(d||.1)*1000)); }catch(e){}
+}
+const HOST={
+  write(s){ if(curTask) curTask.term.screen.write(String(s)); },
+  now(){ return performance.now(); },
+  shellcwd(){ return curTask?curTask.cwd:'/'; },
+  fs(op,p,q){ return fsx(curTask.ctx,curTask.cwd,op,p,q); },
+  components(){ return ctxComponents(curTask.ctx).map(c=>c.addr+'\t'+c.type).join('\n'); },
+  invoke(addr,m,...a){ return invoke(curTask,String(addr),String(m),a); },
+  push(name,...a){ curTask.term.push(String(name),...a); return true; },
+  term(op,a,b){
+    const s=curTask.term.screen;
+    switch(op){
+      case 'clear': s.clear(false); return;
+      case 'setcursor': s.setCursor((a|0)-1,(b|0)-1); return;
+      case 'getcursor': return [s.cx+1,s.cy+1];
+      case 'clearline': s.clearLine(); return;
+    }
+  },
+  computer(op,a,b){
+    const t=curTask, ctx=t.ctx, dev=state.devices[ctx.devId];
+    switch(op){
+      case 'address': return dev.addrs.computer;
+      case 'tmp': return ctx.tmp.uuid;
+      case 'uptime': return (performance.now()-ctx.t0)/1000;
+      case 'free': return Math.round(dev.ram*0.72);
+      case 'total': return dev.ram;
+      case 'energy': return 9000;
+      case 'maxenergy': return 10000;
+      case 'isrobot': return dev.profile==='phone';
+      case 'bootaddr': { const d=diskById(ctx.rootId); return d?d.uuid:null; }
+      case 'setboot': { const d=ctxDisks(ctx).find(x=>x.uuid===a); if(!d) throw new Error('no such filesystem'); ctx.rootId=d.id; return true; }
+      case 'getos': return dev.activeOS;
+      case 'startos': {
+        if(!OS_LIST.includes(a)) throw new Error('sistema desconhecido: '+a+' (use OpenOS-V2 ou MiniOS)');
+        if(machine) machine.pendingOS=a; return true;
+      }
+      case 'power': { const rb=!!a; setTimeout(()=>{ if(rb) API.reboot(); else API.shutdown(); },30); return true; }
+      case 'beep': beep(a,b); return true;
+    }
+  }
+};
+
+/* -------------------------------------------------------------- Screen */
+let CHARW=0.6;
+function measureChar(){
+  try{
+    const sp=h('span',{style:'position:absolute;visibility:hidden;white-space:pre;font:100px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace'},'M'.repeat(20));
+    document.body.appendChild(sp); const w=sp.getBoundingClientRect().width/20/100; sp.remove(); if(w>0.35&&w<0.9) CHARW=w;
+  }catch(e){}
+}
+class Screen{
+  constructor(w,hh){
+    this.fg=WHITE; this.bg=0; this.cx=0; this.cy=0; this.pcy=0; this.sb=[]; this.off=0; this.scrolled=0; this.showCursor=true; this.tap=null;
+    this.raf=0; this.dirty=new Set(); this.cellW=8; this.cellH=16; this.onResize=null; this.rows=[]; this.last=[];
+    this.el=document.createElement('div'); this.el.className='screen'; this.setRes(w,hh);
+  }
+  blankRow(w){ return {c:new Array(w).fill(' '),f:new Int32Array(w).fill(this.fg),b:new Int32Array(w).fill(this.bg)}; }
+  setRes(w,hh){
+    const old=this.rows; this.w=w; this.h=hh; this.rows=[];
+    for(let y=0;y<hh;y++){
+      const r=this.blankRow(w); const o=old[y];
+      if(o){ for(let x=0;x<Math.min(w,o.c.length);x++){ r.c[x]=o.c[x]; r.f[x]=o.f[x]; r.b[x]=o.b[x]; } }
+      this.rows.push(r);
+    }
+    this.cx=Math.min(this.cx,w-1); this.cy=Math.min(this.cy,hh-1); this.pcy=this.cy;
+    this.el.textContent=''; this.rowEls=[]; this.last=[];
+    for(let y=0;y<hh;y++){ const d=document.createElement('div'); d.className='row'; this.el.appendChild(d); this.rowEls.push(d); }
+    this.dirtyAll(); if(this.onResize) this.onResize();
+  }
+  sched(){ if(!this.raf) this.raf=requestAnimationFrame(()=>{ this.raf=0; this.draw(); }); }
+  dirtyRow(y){ this.dirty.add(y); this.sched(); }
+  dirtyAll(){ for(let y=0;y<this.h;y++) this.dirty.add(y); this.sched(); }
+  curMoved(){ this.dirty.add(this.pcy); this.dirty.add(this.cy); this.sched(); }
+  visRow(y){ if(this.off===0) return this.rows[y]; const i=this.sb.length-this.off+y; return i<this.sb.length?this.sb[i]:this.rows[i-this.sb.length]; }
+  draw(){
+    this.dirty.add(this.cy); this.dirty.add(this.pcy); this.pcy=this.cy;
+    for(const y of this.dirty){
+      if(y<0||y>=this.h) continue;
+      const html=this.rowHtml(this.visRow(y),y);
+      if(this.last[y]!==html){ this.last[y]=html; this.rowEls[y].innerHTML=html; }
+    }
+    this.dirty.clear();
+  }
+  rowHtml(row,y){
+    const cur=(this.showCursor&&this.off===0&&y===this.cy)?this.cx:-1;
+    let out='',buf='',cf=-1,cb=-1;
+    const flush=()=>{ if(buf){ out+='<span style="color:'+hex(cf)+(cb!==0?';background:'+hex(cb):'')+'">'+buf+'</span>'; buf=''; } };
+    for(let x=0;x<this.w;x++){
+      let ch=row.c[x]; if(ch===undefined) ch=' ';
+      let f=x<row.f.length?row.f[x]:WHITE, b=x<row.b.length?row.b[x]:0;
+      if(x===cur){ const t=f; f=b; b=t; if(f===b){ f=0; b=WHITE; } }
+      if(f!==cf||b!==cb){ flush(); cf=f; cb=b; }
+      buf+=ch==='&'?'&amp;':ch==='<'?'&lt;':ch==='>'?'&gt;':ch;
+    }
+    flush(); return out;
+  }
+  scrollView(n){ this.off=Math.max(0,Math.min(this.sb.length,this.off+n)); this.dirtyAll(); }
+  scroll(){ const r=this.rows.shift(); this.sb.push(r); if(this.sb.length>500) this.sb.shift(); this.rows.push(this.blankRow(this.w)); this.scrolled++; this.dirtyAll(); }
+  lf(){ this.cy++; if(this.cy>=this.h){ this.cy=this.h-1; this.scroll(); } }
+  putc(ch){
+    if(this.cx>=this.w){ this.cx=0; this.lf(); }
+    const r=this.rows[this.cy]; r.c[this.cx]=ch; r.f[this.cx]=this.fg; r.b[this.cx]=this.bg; this.cx++; this.dirty.add(this.cy);
+  }
+  write(str){
+    str=String(str); if(this.tap) this.tap(str);
+    if(this.off){ this.off=0; this.dirtyAll(); }
+    for(const ch of str){
+      switch(ch){
+        case '\n': this.cx=0; this.lf(); break;
+        case '\r': this.cx=0; break;
+        case '\t': { const n=4-(this.cx%4); for(let i=0;i<n;i++) this.putc(' '); break; }
+        case '\b': if(this.cx>0) this.cx--; break;
+        case '\x07': break;
+        default: this.putc(ch);
+      }
+    }
+    this.curMoved();
+  }
+  setCursor(x,y){ this.cx=Math.max(0,Math.min(this.w-1,x)); this.cy=Math.max(0,Math.min(this.h-1,y)); this.curMoved(); }
+  setText(x,y,str){
+    x=(x|0)-1; y=(y|0)-1; if(y<0||y>=this.h) return; const r=this.rows[y];
+    for(const ch of String(str)){ if(x>=0&&x<this.w){ r.c[x]=ch; r.f[x]=this.fg; r.b[x]=this.bg; } x++; }
+    this.dirtyRow(y);
+  }
+  fillRect(x,y,w,hh,ch){
+    ch=Array.from(String(ch))[0]||' '; x--; y--;
+    for(let j=y;j<y+hh;j++){ if(j<0||j>=this.h) continue; const r=this.rows[j]; for(let i=x;i<x+w;i++){ if(i<0||i>=this.w) continue; r.c[i]=ch; r.f[i]=this.fg; r.b[i]=this.bg; } this.dirtyRow(j); }
+  }
+  copyRect(x,y,w,hh,tx,ty){
+    x--; y--; const snap=[];
+    for(let j=0;j<hh;j++){ const r=this.rows[y+j]; const line=[]; for(let i=0;i<w;i++) line.push((r&&x+i>=0&&x+i<this.w)?[r.c[x+i],r.f[x+i],r.b[x+i]]:null); snap.push(line); }
+    for(let j=0;j<hh;j++){
+      const yy=y+j+ty; if(yy<0||yy>=this.h) continue; const r=this.rows[yy];
+      for(let i=0;i<w;i++){ const xx=x+i+tx; const c=snap[j][i]; if(!c||xx<0||xx>=this.w) continue; r.c[xx]=c[0]; r.f[xx]=c[1]; r.b[xx]=c[2]; }
+      this.dirtyRow(yy);
+    }
+  }
+  getCell(x,y){ const r=this.rows[y-1]; if(!r||x<1||x>this.w) return [' ',this.fg,this.bg]; return [r.c[x-1],r.f[x-1],r.b[x-1]]; }
+  clear(keep){
+    if(keep){ let last=-1; this.rows.forEach((r,i)=>{ if(r.c.some(c=>c!==' ')) last=i; }); for(let i=0;i<=last;i++) this.sb.push(this.rows[i]); while(this.sb.length>500) this.sb.shift(); }
+    this.rows=[]; for(let y=0;y<this.h;y++) this.rows.push(this.blankRow(this.w));
+    this.cx=0; this.cy=0; this.off=0; this.dirtyAll();
+  }
+  clearLine(){ this.fillRect(1,this.cy+1,this.w,1,' '); this.cx=0; this.curMoved(); }
+  clearFrom(x,y){ this.fillRect(x+1,y+1,this.w-x,1,' '); if(y+1<this.h) this.fillRect(1,y+2,this.w,this.h-y-1,' '); }
+}
+
+/* ---------------------------------------------------------------- Term */
+const ZW='\u200b';
+const KEYCODES={Enter:28,Backspace:14,Tab:15,Escape:1,ArrowUp:200,ArrowDown:208,ArrowLeft:203,ArrowRight:205,Delete:211,Home:199,End:207,PageUp:201,PageDown:209,' ':57};
+[['1234567890',2],['qwertyuiop',16],['asdfghjkl',30],['zxcvbnm',44]].forEach(([s,b])=>{ for(let i=0;i<s.length;i++) KEYCODES[s[i]]=b+i; });
+const commonPrefix=a=>{ let c=a[0]; for(const o of a){ let i=0; while(i<c.length&&i<o.length&&c[i]===o[i]) i++; c=c.slice(0,i); } return c; };
+class Term{
+  constructor(screen){
+    this.screen=screen; this.events=[]; this.waiter=null; this.lm=null; this.task=null; this.onInterrupt=null; this.kbAddr='kb'; this.scrAddr='scr';
+    this.el=h('div',{class:'term'}); this.el.appendChild(screen.el);
+    this.inp=h('input',{class:'hid',autocapitalize:'off',autocomplete:'off',autocorrect:'off',spellcheck:'false',enterkeyhint:'enter','aria-label':'terminal'});
+    this.inp.value=ZW; this.el.appendChild(this.inp);
+    this.inp.addEventListener('keydown',e=>this.onKeydown(e));
+    this.inp.addEventListener('input',e=>{ if(!e.isComposing) this.flushInput(); });
+    this.inp.addEventListener('compositionend',()=>this.flushInput());
+    this.inp.addEventListener('paste',e=>{ e.preventDefault(); this.typeText((e.clipboardData||window.clipboardData).getData('text')||''); });
+    this.el.addEventListener('click',e=>this.onClick(e));
+    this.el.addEventListener('wheel',e=>{ e.preventDefault(); this.screen.scrollView(e.deltaY>0?-3:3); },{passive:false});
+    this.ro=null; if(window.ResizeObserver){ this.ro=new ResizeObserver(()=>this.fit()); this.ro.observe(this.el); }
+    screen.onResize=()=>this.fit();
+  }
+  fit(){
+    const W=this.el.clientWidth; if(W<20) return; const s=this.screen;
+    const fs=Math.max(5,Math.min(20,Math.floor(W/(s.w*CHARW)*10)/10));
+    s.el.style.fontSize=fs+'px'; s.cellW=fs*CHARW; s.cellH=fs*1.2;
+  }
+  focus(){ try{ this.inp.focus({preventScroll:true}); }catch(e){} }
+  dispose(){ if(this.ro) this.ro.disconnect(); this.lm=null; this.waiter=null; this.onInterrupt=null; }
+  onClick(e){
+    if(!String(getSelection()).length) this.focus();
+    if(!this.task) return;
+    const s=this.screen, r=s.el.getBoundingClientRect();
+    const x=Math.floor((e.clientX-r.left)/s.cellW)+1, y=Math.floor((e.clientY-r.top)/s.cellH)+1;
+    if(x>=1&&x<=s.w&&y>=1&&y<=s.h) this.push('touch',this.scrAddr,x,y,0,'player');
+  }
+  onKeydown(e){
+    if(e.isComposing||e.keyCode===229) return; const k=e.key;
+    if(e.ctrlKey&&!e.altKey&&k.length===1){
+      const c=k.toLowerCase();
+      if(c==='c'){ if(String(getSelection()).length) return; e.preventDefault(); if(this.onInterrupt) this.onInterrupt(); return; }
+      const map={d:'EOF',l:'ClearScreen',u:'KillLine',a:'Home',e:'End'};
+      if(map[c]){ e.preventDefault(); this.key({key:map[c]}); }
+      return;
+    }
+    if(k.length>1&&(k in KEYCODES)){ e.preventDefault(); this.key({key:k,shift:e.shiftKey}); }
+  }
+  flushInput(){
+    const v=this.inp.value; this.inp.value=ZW;
+    if(v.length===0){ this.key({key:'Backspace'}); return; }
+    this.typeText(v.replace(/\u200b/g,''));
+  }
+  typeText(t){ for(const ch of t.replace(/\r\n?/g,'\n')){ if(ch==='\n') this.key({key:'Enter'}); else this.key({key:ch,char:true}); } }
+  key(k){
+    const s=this.screen;
+    if(k.key==='PageUp'){ s.scrollView(s.h-1); return; }
+    if(k.key==='PageDown'){ s.scrollView(-(s.h-1)); return; }
+    if(s.off){ s.off=0; s.dirtyAll(); }
+    if(this.lm) return this.lineKey(k);
+    if(k.key==='ClearScreen'||k.key==='KillLine'||k.key==='EOF') return;
+    const isChar=k.char||k.key.length===1;
+    const ch=isChar?k.key.codePointAt(0):(k.key==='Enter'?13:k.key==='Backspace'?8:k.key==='Tab'?9:0);
+    const code=KEYCODES[isChar?k.key.toLowerCase():k.key]||0;
+    this.push('key_down',this.kbAddr,ch,code,'player');
+  }
+  push(...ev){
+    const w=this.waiter;
+    if(w&&(!w.filter||w.filter===ev[0])){ this.waiter=null; clearTimeout(w.timer); setTimeout(()=>w.onEvent(ev),0); return; }
+    this.events.push(ev); if(this.events.length>64) this.events.shift();
+  }
+  waitEvent(filter,timeout,onEvent,onTimeout){
+    const i=this.events.findIndex(e=>!filter||e[0]===filter);
+    if(i>=0){ const ev=this.events.splice(i,1)[0]; setTimeout(()=>onEvent(ev),0); return; }
+    const w={filter,onEvent};
+    if(timeout>=0) w.timer=setTimeout(()=>{ if(this.waiter===w){ this.waiter=null; onTimeout(); } },timeout*1000);
+    this.waiter=w;
+  }
+  readLine(o){
+    const s=this.screen; if(s.cx>=s.w){ s.cx=0; s.lf(); }
+    this.lm={buf:[],pos:0,sx:s.cx,sy:s.cy,cb:o.cb,hist:o.hist||null,hi:o.hist?o.hist.length:0,draft:'',complete:o.complete,reprompt:o.reprompt,echo:o.echo};
+    this.focus(); s.curMoved();
+  }
+  cancelRead(){ this.lm=null; }
+  placeCursor(pos){
+    const s=this.screen,L=this.lm; const col=L.sx+pos; let cy=L.sy+Math.floor(col/s.w); const cx=col%s.w;
+    while(cy>=s.h){ s.scroll(); cy--; L.sy--; }
+    s.cx=cx; s.cy=cy; s.curMoved();
+  }
+  redrawLine(){
+    const s=this.screen,L=this.lm; s.scrolled=0; s.cx=L.sx; s.cy=L.sy; s.clearFrom(L.sx,L.sy);
+    if(L.echo!==false){ const tap=s.tap; s.tap=null; s.write(L.buf.join('')); s.tap=tap; }
+    L.sy-=s.scrolled; this.placeCursor(L.pos);
+  }
+  lineKey(k){
+    const L=this.lm,b=L.buf; let redraw=true;
+    switch(k.key){
+      case 'Enter': { this.placeCursor(b.length); const cb=L.cb; this.screen.write('\n'); this.lm=null; cb(b.join('')); return; }
+      case 'EOF': if(b.length===0){ const cb=L.cb; this.lm=null; this.screen.write('\n'); cb(null); return; } if(L.pos<b.length) b.splice(L.pos,1); break;
+      case 'Backspace': if(L.pos>0) b.splice(--L.pos,1); break;
+      case 'Delete': if(L.pos<b.length) b.splice(L.pos,1); break;
+      case 'ArrowLeft': if(L.pos>0) L.pos--; break;
+      case 'ArrowRight': if(L.pos<b.length) L.pos++; break;
+      case 'Home': L.pos=0; break;
+      case 'End': L.pos=b.length; break;
+      case 'KillLine': b.length=0; L.pos=0; break;
+      case 'ClearScreen': if(L.reprompt){ this.screen.clear(true); L.reprompt(); L.sx=this.screen.cx; L.sy=this.screen.cy; } break;
+      case 'ArrowUp': if(L.hist&&L.hi>0){ if(L.hi===L.hist.length) L.draft=b.join(''); L.hi--; b.splice(0,b.length,...Array.from(L.hist[L.hi])); L.pos=b.length; } break;
+      case 'ArrowDown': if(L.hist&&L.hi<L.hist.length){ L.hi++; const t=L.hi===L.hist.length?L.draft:L.hist[L.hi]; b.splice(0,b.length,...Array.from(t)); L.pos=b.length; } break;
+      case 'Tab': this.tab(); return;
+      default: if(k.char||k.key.length===1) b.splice(L.pos++,0,k.key); else redraw=false;
+    }
+    if(redraw) this.redrawLine();
+  }
+  tab(){
+    const L=this.lm; if(!L.complete) return; const b=L.buf;
+    const before=b.slice(0,L.pos).join(''); const r=L.complete(before); if(!r||!r.opts.length) return;
+    const word=before.slice(r.start); const common=commonPrefix(r.opts);
+    const ins=txt=>{ const rest=Array.from(txt.slice(word.length)); b.splice(L.pos,0,...rest); L.pos+=rest.length; };
+    if(r.opts.length===1){ ins(r.opts[0]+(r.opts[0].endsWith('/')?'':' ')); this.redrawLine(); return; }
+    if(common.length>word.length){ ins(common); this.redrawLine(); return; }
+    this.placeCursor(b.length); const s=this.screen; s.write('\n'+r.opts.join('  ')+'\n');
+    if(L.reprompt){ L.reprompt(); L.sx=s.cx; L.sy=s.cy; this.redrawLine(); }
+  }
+}
+
+/* -------------------------------------------------------------- tarefas Lua */
+function startTask(o){
+  let r;
+  try{ r=callLua('__spawn',o.src,o.name,(o.args||[]).join('\u0001'),o.envid||''); }
+  catch(e){ setTimeout(()=>o.onDone&&o.onDone(false,e.message),0); return null; }
+  if(r[0]==null){ setTimeout(()=>o.onDone&&o.onDone(false,String(r[1])),0); return null; }
+  const t={id:r[0],ctx:o.ctx,term:o.term,cwd:o.cwd||'/',owner:o.owner||null,onDone:o.onDone,timer:null,finished:false};
+  TASKS.set(t.id,t); o.term.task=t;
+  setTimeout(()=>step(t),0);
+  return t;
+}
+function step(t,...vals){
+  if(t.finished) return;
+  t.timer=null; curTask=t; let r;
+  try{ r=callLua('__resume',t.id,...vals); }
+  catch(e){ curTask=null; finishTask(t,false,e.message); return; }
+  curTask=null;
+  const st=r[0];
+  if(st==='yield') handleYield(t,r[1],r[2],r[3]);
+  else if(st==='done') finishTask(t,true);
+  else finishTask(t,false,String(r[1]));
+}
+function handleYield(t,tag,a,b){
+  switch(tag){
+    case 'sleep': t.timer=setTimeout(()=>step(t),Math.max(0,Math.min(Number(a)||0,3600))*1000); break;
+    case 'read': t.term.lmTask=t; t.term.readLine({cb:line=>step(t,line)}); break;
+    case 'event': t.term.waitEvent(b||'',a==null?-1:Number(a),ev=>step(t,...ev),()=>step(t)); break;
+    case 'http': httpYield(t,String(a)); break;
+    default: t.timer=setTimeout(()=>step(t),0);
+  }
+}
+function httpYield(t,url){
+  if(location.protocol==='file:'){ setTimeout(()=>step(t,false,'página aberta como arquivo local (file://); sirva por http://'),0); return; }
+  fetch(url,{cache:'no-store'})
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status+' '+r.statusText); return r.text(); })
+    .then(txt=>step(t,true,txt), e=>step(t,false,'falha de rede ou bloqueio (CORS, bloqueador, VPN): '+e.message));
+}
+function finishTask(t,ok,err){
+  if(t.finished) return; t.finished=true; clearTimeout(t.timer); TASKS.delete(t.id);
+  const tm=t.term;
+  if(tm){ if(tm.task===t) tm.task=null; if(tm.waiter){ clearTimeout(tm.waiter.timer); tm.waiter=null; } if(tm.lm&&tm.lmTask===t) tm.cancelRead(); }
+  try{ if(t.onDone) t.onDone(ok,err); }catch(e){ console.error(e); }
+}
+function killTask(t,msg){
+  if(!t||t.finished) return;
+  try{ callLua('__kill',t.id); }catch(e){}
+  finishTask(t,false,msg||'interrompido');
+}
+let machine=null, bootGen=0, API=null;
+/* ===================== editor / execução / inspeção (UI compartilhada) ===================== */
+function buildEditor(o){
+  const ta=h('textarea',{class:'ed',spellcheck:'false',wrap:'off',autocapitalize:'off'}); ta.value=o.getText();
+  let dirty=false; const st=h('span',{class:'mut'},'');
+  const mark=d=>{ dirty=d; st.className='mut'; st.textContent=d?'● modificado':'✔ salvo'; };
+  const save=()=>{ try{ o.setText(ta.value); mark(false); toast('Salvo','ok'); if(o.onSaved) o.onSaved(); }catch(e){ toast('Erro ao salvar: '+e.message,'err'); } };
+  const check=()=>{
+    if(!luaReady){ toast('Motor Lua indisponível','err'); return; }
+    const r=callLua('__check',ta.value); st.className=r[0]?'ok':'err'; st.textContent=r[0]?'✔ sintaxe Lua OK':'✖ '+r[1];
+  };
+  ta.addEventListener('input',()=>mark(true));
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){ e.preventDefault(); ta.setRangeText('  ',ta.selectionStart,ta.selectionEnd,'end'); mark(true); }
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); save(); }
+  });
+  const bar=h('div',{class:'row'},h('button',{class:'pri',onclick:save},'💾 Salvar'),
+    o.lua!==false&&h('button',{onclick:check},'✔ Sintaxe'),
+    o.run&&h('button',{onclick:()=>{ if(dirty) save(); o.run(ta.value); }},'▶ Executar'),st);
+  return {el:h('div',{class:'edwrap'},bar,ta),ta,isDirty:()=>dirty,save,setText:t=>{ ta.value=t; mark(false); st.textContent=''; }};
+}
+function openFileEditor(disk,rel){
+  return new Promise(res=>{
+    rel=VFS.norm(rel); let txt=''; try{ if(VFS.isFile(disk,rel)) txt=VFS.read(disk,rel); }catch(e){}
+    const ed=buildEditor({getText:()=>txt,lua:/\.lua$/i.test(rel),
+      setText:t=>{ VFS.write(disk,rel,t); emit('files',{disk:disk.id,path:rel}); },
+      run:t=>runModal({title:disk.label+':'+rel,src:t,disk,name:rel})});
+    openModal('✏ '+(disk.label||disk.id)+' : '+rel,ed.el,{wide:true,onClose:()=>{ if(ed.isDirty()){ ed.save(); } res(); }});
+    setTimeout(()=>ed.ta.focus(),30);
+  });
+}
+function runModal(o){
+  const disk=o.disk; const devId=o.devId||(disk&&disk.device)||state.current; const dev=state.devices[devId];
+  const ctx=makeCtx(devId,disk&&disk.id); const scr=new Screen(dev.res[0],dev.res[1]); const term=new Term(scr);
+  term.kbAddr=dev.addrs.keyboard; term.scrAddr=dev.addrs.screen; let task=null;
+  const m=openModal('▶ '+o.title,term.el,{wide:true,onClose:()=>{ killTask(task,'fechado'); term.dispose(); }});
+  term.fit(); term.focus();
+  scr.fg=GRAY; scr.write('$ lua '+(o.name||o.title)+'   (Ctrl+C interrompe)\n'); scr.fg=WHITE;
+  term.onInterrupt=()=>{ if(task&&!task.finished) killTask(task,'interrompido'); };
+  if(!luaReady){ scr.fg=RED; scr.write('Motor Lua indisponível: '+luaErr+'\n'); return m; }
+  task=startTask({src:o.src,name:o.name||o.title,args:o.args||[],ctx,term,cwd:'/',owner:m,
+    onDone:(ok,err)=>{ scr.fg=ok?GREEN:RED; scr.write('\n['+(ok?'processo finalizado':String(err))+']\n'); scr.fg=WHITE; }});
+  return m;
+}
+function runFile(d,p){ try{ runModal({title:d.label+':'+p,src:VFS.read(d,p),disk:d,name:p}); }catch(e){ toast(e.message,'err'); } }
+function inspectFile(d,p){
+  let src=''; try{ src=VFS.read(d,p); }catch(e){ toast(e.message,'err'); return; }
+  let syn='(motor Lua indisponível)'; if(luaReady){ const r=callLua('__check',src); syn=r[0]?'✔ sintaxe válida':'✖ '+r[1]; }
+  const dev=state.devices[d.device];
+  openModal('👁 '+p,h('div',{class:'pad'},
+    h('div',{class:'mut'},dev.icon+' '+dev.name+' · '+d.label+' ('+d.uuid.slice(0,8)+') · '+fmtB(ulen(src))+' · '+(src.split('\n').length)+' linhas'),
+    h('div',{class:/✔/.test(syn)?'ok':'err',style:'margin:4px 0'},syn),
+    h('pre',{class:'log',style:'color:#e6edf3;max-height:50vh'},src)),{wide:true});
+}
+function renderScanResults(box,res,onChange){
+  box.textContent='';
+  if(!res.length){ box.appendChild(h('div',{class:'mut pad'},'Nenhum arquivo .lua encontrado.')); return; }
+  box.appendChild(h('div',{class:'mut pad'},res.length+' arquivo(s) .lua em '+new Set(res.map(r=>r.disk)).size+' disco(s)'));
+  res.forEach(r=>{
+    const d=diskById(r.disk);
+    box.appendChild(h('div',{class:'res'},
+      h('span',null,r.deviceIcon),h('b',null,r.diskLabel),h('code',{class:'grow'},r.path),h('span',{class:'mut'},fmtB(r.size)),
+      r.isInit&&h('span',{class:'tag'},'init.lua'),
+      h('button',{title:'Inspecionar',onclick:()=>inspectFile(d,r.path)},'👁'),
+      h('button',{title:'Editar',onclick:()=>openFileEditor(d,r.path)},'✏️'),
+      h('button',{title:'Executar',onclick:()=>runFile(d,r.path)},'▶'),
+      r.isInit&&h('button',{title:'Dar prioridade de boot a este /init.lua',onclick:()=>{ API.setInitPriority(d.device,d.id); toast('Prioridade de boot: '+d.label,'ok'); if(onChange) onChange(); }},'⭐'),
+      h('button',{title:'Excluir',onclick:async()=>{ if(await confirmBox('Excluir '+d.label+':'+r.path+'?','Excluir',true)){ VFS.remove(d,r.path); emit('files'); if(onChange) onChange(); } }},'🗑')));
+  });
+}
+function buildFileManager(o){
+  let diskId=null,path='/',sel=null;
+  const disksList=()=>o.devId?deviceDisks(o.devId):state.hdds;
+  const root=h('div',{class:'fmroot'});
+  const dsel=h('select'); const pin=h('input',{class:'grow',style:'min-width:80px'});
+  const list=h('div',{class:'fm-list'}); const info=h('div',{class:'mut',style:'padding:4px 8px;font-size:12px'});
+  const scanIn=h('input',{placeholder:'buscar .lua (nome/caminho/HDD)',class:'grow'}); const scanBox=h('div',{style:'max-height:42%;overflow:auto;border-top:1px solid var(--bd);display:none'});
+  const disk=()=>diskById(diskId);
+  const full=n=>VFS.norm(path+'/'+n.replace(/\/$/,''));
+  function fillDisks(){
+    dsel.textContent=''; const ds=disksList();
+    ds.forEach(d=>dsel.appendChild(h('option',{value:d.id},state.devices[d.device].icon+' '+d.label)));
+    if(!ds.some(d=>d.id===diskId)){ diskId=ds[0]?ds[0].id:null; path='/'; sel=null; }
+    dsel.value=diskId||'';
+  }
+  function render(){
+    fillDisks(); const d=disk(); list.textContent=''; pin.value=path;
+    if(!d){ list.appendChild(h('div',{class:'pad mut'},'Nenhum disco. Use ＋HDD.')); info.textContent=''; return; }
+    if(!VFS.isDir(d,path)) path='/';
+    let names=[]; try{ names=VFS.list(d,path); }catch(e){}
+    const st=initStatus(d);
+    info.textContent=d.label+' · '+fmtB(VFS.used(d))+' / '+fmtB(d.capacity)+' · /init.lua: '+(st==='ok'?'válido':st==='invalid'?'INVÁLIDO':'ausente')+(state.devices[d.device].bootOrder[0]===d.id?' · 1º no boot':'');
+    if(path!=='/') names.unshift('../');
+    names.forEach(n=>{
+      const isd=n.endsWith('/'); const p=n==='../'?null:full(n);
+      const ic=isd?'📁':/\.lua$/i.test(n)?'🟢':'📄';
+      const row=h('div',{class:'fm-row'+(sel===n?' sel':''),onclick:()=>{
+        if(n==='../'){ path=VFS.norm(path+'/..'); sel=null; render(); return; }
+        if(sel===n){ openSel(); return; }
+        sel=n; render();
+      }},h('span',null,ic),h('span',{class:'grow'},n),h('span',{class:'mut'},isd||n==='../'?'':fmtB(VFS.size(d,p))));
+      list.appendChild(row);
+    });
+  }
+  function openSel(){
+    const d=disk(); if(!d||!sel) return; const p=full(sel);
+    if(sel.endsWith('/')){ path=p; sel=null; render(); } else openFileEditor(d,p);
+  }
+  async function act(fn){ try{ await fn(); }catch(e){ toast(e.message,'err'); } render(); }
+  const B=(t,title,fn,cls)=>h('button',{title,class:cls,onclick:fn},t);
+  dsel.addEventListener('change',()=>{ diskId=dsel.value; path='/'; sel=null; render(); });
+  pin.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const d=disk(); const p=VFS.norm(pin.value); if(d&&VFS.isDir(d,p)){ path=p; sel=null; } render(); } });
+  function doScan(){ scanBox.style.display='block'; renderScanResults(scanBox,API.scanLua({query:scanIn.value.trim()}),()=>{ render(); doScan(); }); }
+  scanIn.addEventListener('keydown',e=>{ if(e.key==='Enter') doScan(); });
+  const bar1=h('div',{class:'bar'},dsel,
+    B('＋HDD','Adicionar HDD',()=>act(async()=>{ const id=API.addDisk({device:o.devId||state.current}); diskId=id; path='/'; toast('Criado '+diskById(id).label,'ok'); }),''),
+    B('−HDD','Remover HDD',()=>act(async()=>{ const d=disk(); if(d&&await confirmBox('Remover '+d.label+' e todos os arquivos dele?','Remover',true)){ API.removeDisk(d.id); } }),''),
+    B('⭐','Prioridade de boot (se houver /init.lua)',()=>act(async()=>{ const d=disk(); if(d.files['/init.lua']==null) throw new Error('este disco não tem /init.lua'); API.setInitPriority(d.device,d.id); toast('Prioridade de boot: '+d.label,'ok'); }),''));
+  const bar2=h('div',{class:'bar'},
+    B('⬆','Subir',()=>{ path=VFS.norm(path+'/..'); sel=null; render(); }),
+    B('＋📄','Novo arquivo',()=>act(async()=>{ const n=await askText('Novo arquivo','Nome (ex: teste.lua):','novo.lua'); if(!n) return; const p=full(n); VFS.write(disk(),p,/\.lua$/i.test(n)?'print("Olá, OpenComputers!")\n':''); emit('files'); openFileEditor(disk(),p); })),
+    B('＋📁','Nova pasta',()=>act(async()=>{ const n=await askText('Nova pasta','Nome:',''); if(n) VFS.mkdirp(disk(),full(n)); })),
+    B('✏','Renomear',()=>act(async()=>{ if(!sel) return; const n=await askText('Renomear','Novo nome:',sel.replace(/\/$/,'')); if(!n) return; const d=disk(); const dst=full(n); if(VFS.exists(d,dst)) throw new Error('já existe'); copyNode(d,full(sel),d,dst); VFS.remove(d,full(sel)); sel=null; })),
+    B('🗑','Excluir',()=>act(async()=>{ if(!sel) return; if(await confirmBox('Excluir '+full(sel)+'?','Excluir',true)){ VFS.remove(disk(),full(sel)); sel=null; emit('files'); } })),
+    B('▶','Executar .lua',()=>{ if(sel&&/\.lua$/i.test(sel)) runFile(disk(),full(sel)); else toast('Selecione um arquivo .lua','err'); }),
+    B('↗','Abrir',openSel),pin);
+  const bar3=h('div',{class:'bar'},scanIn,B('🔎 Scan .lua global','Varre todos os dispositivos e discos',doScan));
+  root.append(bar1,bar2,bar3,info,list,scanBox);
+  const refresh=()=>{ if(root.isConnected) render(); };
+  on('change',refresh); on('files',refresh);
+  if(o.diskId) diskId=o.diskId;
+  render();
+  return root;
+}
+
+/* ===================================== BOOT / EEPROM ===================================== */
+const display=$('#display');
+function teardown(){
+  if(!machine) return;
+  const m=machine; machine=null; bootGen++;
+  for(const t of [...TASKS.values()]) if(t.owner===m) killTask(t,'desligado');
+  m.disposers.forEach(f=>{ try{ f(); }catch(e){} }); m.disposers=[];
+  display.innerHTML=''; display.className='display';
+}
+function showOff(){
+  const dev=state.devices[state.current];
+  display.className='display off dev-'+dev.profile; display.innerHTML='';
+  display.append(h('div',{style:'font-size:40px'},svgIcon('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',40)),h('div',null,dev.icon+' '+dev.name+' — desligado'),
+    h('div',{class:'mut'},'Seus arquivos continuam salvos no localStorage.'),h('button',{class:'pri',onclick:()=>API.boot()},svgIcon('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',14),' Ligar'));
+  updateHeader();
+}
+function showNoLua(){
+  display.append(h('div',{class:'pad err'},'⚠ Motor Lua (Fengari) não carregou: '+luaErr),
+    h('div',{class:'pad mut'},'Verifique sua conexão (o CDN jsdelivr/unpkg precisa estar acessível) e recarregue a página. Seus arquivos continuam seguros no localStorage.'));
+}
+function makeTerm(scr,dev,m){
+  const t=new Term(scr); t.kbAddr=dev.addrs.keyboard; t.scrAddr=dev.addrs.screen; m.disposers.push(()=>t.dispose()); return t;
+}
+async function post(m,term,alive){
+  const s=term.screen, dev=state.devices[m.dev];
+  const W=(t,c)=>{ if(c!=null){ const o=s.fg; s.fg=c; s.write(t); s.fg=o; } else s.write(t); };
+  const comps=ctxComponents(m.ctx);
+  W('OpenComputers BIOS (Web) v2.0\n',CYAN);
+  W('Maquina : '+dev.name+'  [Tier '+dev.tier+']\n');
+  W('EEPROM  : '+dev.eeprom.label+' ('+ulen(dev.eeprom.code)+' bytes)\n');
+  W('Memoria : '+Math.round(dev.ram/1024)+' KB   CPU: Lua 5.3 (Fengari)\n');
+  W('Tela    : '+s.w+'x'+s.h+'\n');
+  W('\nDetectando hardware...\n',YELLOW);
+  const bw=Math.max(10,Math.min(30,s.w-12));
+  for(let i=0;i<comps.length;i++){
+    if(!alive()) return; const c=comps[i];
+    s.clearLine(); W(' [ OK ] '+c.type.padEnd(11)+c.addr.slice(0,8)+(c.label?'  '+c.label:'')+'\n');
+    const pct=Math.round((i+1)/comps.length*100); const f=Math.round(bw*pct/100);
+    W('['+'█'.repeat(f)+'░'.repeat(bw-f)+'] '+String(pct).padStart(3)+'%',GREEN);
+    await sleep(70);
+  }
+  s.write('\n\n');
+  const disks=ctxDisks(m.ctx);
+  W('Volumes (ordem de boot): '+(disks.map(d=>d.label).join(' > ')||'nenhum')+'\n',GRAY);
+  W('Iniciando EEPROM...\n\n');
+  await sleep(150);
+}
+async function bootMachine(devId){
+  teardown();
+  const dev=state.devices[devId]; state.current=devId; save();
+  const gen=++bootGen;
+  const m=machine={dev:devId,ctx:makeCtx(devId,null),gen,state:'booting',bootLog:'',disposers:[],pendingOS:null,os:null};
+  display.className='display dev-'+dev.profile; display.innerHTML='';
+  updateHeader();
+  if(!luaReady){ showNoLua(); m.state='halted'; return; }
+  const scr=new Screen(dev.res[0],dev.res[1]); const term=makeTerm(scr,dev,m); m.term=term;
+  display.appendChild(term.el); term.fit();
+  scr.tap=s=>{ m.bootLog+=s; if(m.bootLog.length>20000) m.bootLog=m.bootLog.slice(-16000); };
+  const alive=()=>machine===m&&m.gen===bootGen;
+  const W=(t,c)=>{ const o=scr.fg; if(c!=null) scr.fg=c; scr.write(t); scr.fg=o; };
+  const halt=()=>{ m.state='halted'; W('\nSistema parado. Use "Reiniciar / Boot" (ou corrija o /init.lua / EEPROM no painel).\n',GRAY); updateHeader(); };
+  term.onInterrupt=()=>{ if(m.task&&!m.task.finished) killTask(m.task,'interrompido'); };
+  await post(m,term,alive); if(!alive()) return;
+  const code=dev.eeprom.code; const chk=callLua('__check',code);
+  if(!chk[0]){ W('ERRO na EEPROM: '+chk[1]+'\n',RED); halt(); return; }
+  m.task=startTask({src:code,name:'eeprom',ctx:m.ctx,term,cwd:'/',owner:m,onDone:(ok,err)=>{
+    if(!alive()) return;
+    if(!ok){ W('\n'+(err||'erro desconhecido')+'\n',RED); halt(); return; }
+    if(m.pendingOS){ setTimeout(()=>{ if(alive()) launchOS(m,m.pendingOS); },350); }
+    else{ W('\n[BIOS] /init.lua terminou sem iniciar um sistema (computer.startOS).\n',YELLOW); halt(); }
+  }});
+}
+function launchOS(m,name){
+  const dev=state.devices[m.dev]; dev.activeOS=name; save(); m.os=name; m.state='running'; m.term.screen.tap=null;
+  if(name==='MiniOS') startMiniOS(m); else startOpenOS(m);
+  updateHeader(); emit('boot',{device:m.dev,os:name});
+}
+function startOpenOS(m){
+  const term=m.term; term.screen.clear(true); term.onInterrupt=null;
+  const sh=new Shell(m.ctx,term,{machine:m}); m.shell=sh; m.disposers.push(()=>sh.dispose()); sh.start(); term.focus();
+}
+
+/* ============================== OpenOS-V2: shell CLI ============================== */
+function tokenize(s){
+  const out=[]; let cur='',q=null,has=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){ if(c===q) q=null; else if(c==='\\'&&q==='"'&&i+1<s.length) cur+=s[++i]; else cur+=c; }
+    else if(c==='"'||c==="'"){ q=c; has=true; }
+    else if(/\s/.test(c)){ if(cur||has){ out.push(cur); cur=''; has=false; } }
+    else cur+=c;
+  }
+  if(cur||has) out.push(cur); return out;
+}
+let REPLSEQ=0;
+class Shell{
+  constructor(ctx,term,o){
+    this.ctx=ctx; this.term=term; this.o=o||{}; this.alive=true; this.cur=null; this.hist=[]; this.lhist=[];
+    const rd=rootDisk(ctx); this.cwd=VFS.isDir(rd,'/home')?'/home':'/';
+    this.host=(rd.files['/etc/hostname']||'oc').trim()||'oc'; this.B=this.makeBuiltins();
+  }
+  dispose(){ this.alive=false; if(this.cur) killTask(this.cur,'desligado'); }
+  w(s,c){ const sc=this.term.screen; if(c!=null){ const o=sc.fg; sc.fg=c; sc.write(s); sc.fg=o; } else sc.write(s); }
+  fx(op,p,q){ return fsx(this.ctx,this.cwd,op,p,q); }
+  start(){
+    const dev=state.devices[this.ctx.devId];
+    this.w('OpenOS-V2 1.0 (Web)  —  '+dev.name+'  —  '+this.host+'\n',CYAN);
+    const rd=rootDisk(this.ctx); if(rd.files['/etc/motd']) this.w(rd.files['/etc/motd'].replace(/\n*$/,'\n'),GRAY);
+    this.w("Digite 'help' para ver os comandos.\n\n",GRAY);
+    this.term.onInterrupt=()=>this.interrupt(); this.prompt();
+  }
+  interrupt(){
+    if(this.cur){ killTask(this.cur,'interrompido'); return; }
+    if(this.term.lm){ this.term.cancelRead(); this.w('^C\n'); this.prompt(); }
+  }
+  promptText(){ this.w('root',GREEN); this.w('@'+this.host,CYAN); this.w(':'); this.w(this.cwd,BLUE); this.w('# '); }
+  prompt(){
+    if(!this.alive) return;
+    this.promptText();
+    this.term.readLine({hist:this.hist,complete:b=>this.complete(b),reprompt:()=>this.promptText(),cb:l=>{ if(l===null){ this.prompt(); return; } this.run(l); }});
+  }
+  async run(line){
+    line=line.trim(); if(!line){ this.prompt(); return; }
+    if(this.hist[this.hist.length-1]!==line) this.hist.push(line);
+    try{ await this.exec(line); }catch(e){ this.w('erro: '+(e.message||e)+'\n',RED); }
+    if(this.alive) this.prompt();
+  }
+  complete(buf){
+    const word=buf.match(/(\S*)$/)[1]; const start=buf.length-word.length; const first=buf.slice(0,start).trim()==='';
+    let opts=[];
+    if(first&&!word.includes('/')){
+      opts=Object.keys(this.B).filter(c=>c.startsWith(word));
+      for(const d of ['/bin','/usr/bin','/home/bin']) try{ this.fx('list',d).split('\n').filter(n=>n.endsWith('.lua')).forEach(n=>{ const b=n.slice(0,-4); if(b.startsWith(word)) opts.push(b); }); }catch(e){}
+    }
+    const sl=word.lastIndexOf('/'); const dir=sl>=0?word.slice(0,sl+1):''; const base=word.slice(sl+1);
+    try{ this.fx('list',dir||'.').split('\n').filter(Boolean).forEach(n=>{ if(n.startsWith(base)) opts.push(dir+n); }); }catch(e){}
+    return {start,opts:[...new Set(opts)].sort()};
+  }
+  findProgram(cmd){
+    const tries=[];
+    if(cmd.includes('/')) tries.push(cmd,cmd+'.lua');
+    else{ const dirs=['.','/bin','/usr/bin','/home/bin',...ctxDisks(this.ctx).map(d=>'/mnt/'+d.id+'/bin')]; dirs.forEach(d=>tries.push(d+'/'+cmd,d+'/'+cmd+'.lua')); }
+    for(const t of tries){ try{ if(this.fx('exists',t)&&!this.fx('isdir',t)) return t; }catch(e){} }
+    return null;
+  }
+  async exec(line){
+    const argv=tokenize(line); if(!argv.length) return; const cmd=argv.shift();
+    if(this.B[cmd]) return this.B[cmd].call(this,argv);
+    const p=this.findProgram(cmd);
+    if(!p){ this.w(cmd+': comando não encontrado (veja help)\n',RED); return; }
+    return this.runFile(p,argv);
+  }
+  runSrc(src,name,args,envid){
+    return new Promise(res=>{
+      this.cur=startTask({src,name,args:args||[],ctx:this.ctx,term:this.term,cwd:this.cwd,owner:this.o.machine,envid,
+        onDone:(ok,err)=>{ this.cur=null; if(!ok&&err) this.w(err+'\n',RED); res(); }});
+    });
+  }
+  runFile(path,args){
+    let src; try{ src=this.fx('read',path); }catch(e){ this.w(path+': '+e.message+'\n',RED); return Promise.resolve(); }
+    return this.runSrc(src,this.fx('canon',path),args);
+  }
+  repl(){
+    return new Promise(res=>{
+      const envid='repl'+(++REPLSEQ); this.w('Lua 5.3 (Fengari) REPL — "exit" ou Ctrl+D para sair\n',CYAN);
+      const loop=()=>{
+        if(!this.alive){ res(); return; }
+        this.w('lua> ',GREEN);
+        this.term.readLine({hist:this.lhist,cb:async line=>{
+          if(line===null||line.trim()==='exit'){ res(); return; }
+          if(!line.trim()){ loop(); return; }
+          this.lhist.push(line); let src=line;
+          try{ if(callLua('__check','return '+line)[0]) src='local __v=table.pack('+line+') for __i=1,__v.n do print(tostring(__v[__i])) end'; }catch(e){}
+          await this.runSrc(src,'stdin',[],envid); loop();
+        }});
+      };
+      loop();
+    });
+  }
+  cols(items){
+    const s=this.term.screen; const mx=Math.max(...items.map(i=>i.t.length))+2; const per=Math.max(1,Math.floor(s.w/mx)); let n=0;
+    items.forEach(i=>{ this.w(i.t.padEnd(mx),i.c); if(++n%per===0) this.w('\n'); }); if(n%per) this.w('\n');
+  }
+  makeBuiltins(){
+    const S=this;
+    const B={
+      help(){
+        const rows=[['help','esta lista'],['ls [-l] [dir]','lista arquivos'],['cd [dir]','muda de diretório'],['pwd',''],['cat <arq>...','mostra arquivos'],['echo <txt>',''],
+          ['mkdir <dir>',''],['rm [-r] <alvo>',''],['cp <orig> <dest>',''],['mv <orig> <dest>',''],['touch <arq>',''],['wget [-f] <url> [destino]','baixa um arquivo da internet (http/https)'],['edit <arq>','abre o editor'],
+          ['lua <arq.lua> [args]','executa script (ou: lua -e "código"; lua = REPL)'],['<programa>','roda /bin/<programa>.lua'],
+          ['scan [-d dev] [-h hddN] [txt]','varre .lua em todos os dispositivos/discos'],['hdd [list|add|rm|order|init|label]','gerencia discos'],
+          ['os [OpenOS-V2|MiniOS]','mostra/alterna o sistema (reinicia)'],['eeprom [show|edit|reset]','BIOS'],['lsc','lista componentes'],['mount / df','volumes'],
+          ['free / uptime / uname / date / whoami / hostname',''],['clear','limpa a tela'],['reboot / shutdown','']];
+        rows.forEach(r=>{ S.w(r[0].padEnd(36),GREEN); S.w(r[1]+'\n'); });
+      },
+      pwd(){ S.w(S.cwd+'\n'); },
+      cd(a){ const t=a[0]||'/home'; if(!S.fx('exists',t)||!S.fx('isdir',t)) throw new Error('cd: '+t+': diretório inexistente'); S.cwd=S.fx('canon',t); },
+      echo(a){ S.w(a.join(' ')+'\n'); },
+      clear(){ S.term.screen.clear(true); },
+      ls(a){
+        const long=a.includes('-l'); const ps=a.filter(x=>!x.startsWith('-')); const p=ps[0]||'.';
+        if(!S.fx('exists',p)) throw new Error('ls: '+p+': não encontrado');
+        if(!S.fx('isdir',p)){ S.w(p+'\n'); return; }
+        const names=S.fx('list',p).split('\n').filter(Boolean);
+        const items=names.map(n=>({t:n,c:n.endsWith('/')?BLUE:/\.lua$/.test(n)?GREEN:WHITE}));
+        if(!items.length) return;
+        if(long) items.forEach(i=>{ let sz=''; if(!i.t.endsWith('/')) try{ sz=fmtB(S.fx('size',p+'/'+i.t)); }catch(e){} S.w(sz.padStart(9)+'  '); S.w(i.t+'\n',i.c); });
+        else S.cols(items);
+      },
+      cat(a){ if(!a.length) throw new Error('uso: cat <arquivo>...'); a.forEach(f=>{ const t=S.fx('read',f); S.w(t.endsWith('\n')?t:t+'\n'); }); },
+      mkdir(a){ if(!a.length) throw new Error('uso: mkdir <dir>'); a.filter(x=>!x.startsWith('-')).forEach(d=>S.fx('mkdir',d)); },
+      touch(a){ a.forEach(f=>{ if(!S.fx('exists',f)) S.fx('write',f,''); }); },
+      async wget(a){
+        const flags=a.filter(x=>x.startsWith('-')); const ps=a.filter(x=>!x.startsWith('-'));
+        if(!ps.length) throw new Error('uso: wget [-f] <url> [destino]');
+        const url=ps[0];
+        let u; try{ u=new URL(url); }catch(e){ throw new Error('wget: URL inválida: '+url); }
+        if(u.protocol!=='http:'&&u.protocol!=='https:') throw new Error('wget: use http:// ou https://');
+        const base=decodeURIComponent(u.pathname.split('/').filter(Boolean).pop()||'index.html');
+        let abs=S.fx('canon',ps[1]||base);
+        if(S.fx('exists',abs)&&S.fx('isdir',abs)) abs=S.fx('canon',abs+'/'+base);
+        if(S.fx('exists',abs)&&!flags.includes('-f')) throw new Error('wget: '+abs+' já existe (use -f para sobrescrever)');
+        if(location.protocol==='file:') throw new Error('wget: a página está aberta como arquivo local (file://). Sirva o index.html por http:// (ex.: python3 -m http.server) para o download funcionar.');
+        if(navigator.onLine===false) throw new Error('wget: sem conexão com a internet.');
+        S.w('Conectando a '+url+' ...\n',GRAY);
+        let res;
+        try{ res=await fetch(url,{mode:'cors',cache:'no-store'}); }
+        catch(e){ throw new Error('wget: o navegador bloqueou ou não conseguiu completar a requisição. Causas comuns: o servidor não permite acesso de outras origens (CORS), bloqueador de anúncios, VPN/proxy/DNS privado, ou a URL não existe. Teste a mesma URL numa aba nova do navegador.'); }
+        if(res.status===404) throw new Error('wget: arquivo não encontrado (HTTP 404). Confira a URL e se o repositório é público.');
+        if(!res.ok) throw new Error('wget: HTTP '+res.status+' '+res.statusText);
+        const text=await res.text();
+        S.fx('write',abs,text);
+        S.w('salvo em '+abs+' ('+fmtB(text.length)+')\n',GREEN);
+      },
+      rm(a){
+        const rec=a.includes('-r')||a.includes('-rf'); a.filter(x=>!x.startsWith('-')).forEach(t=>{
+          if(S.fx('isdir',t)&&!rec) throw new Error('rm: '+t+' é um diretório (use -r)'); S.fx('remove',t); });
+      },
+      cp(a){ if(a.length<2) throw new Error('uso: cp <orig> <dest>'); let d=a[1]; if(S.fx('exists',d)&&S.fx('isdir',d)) d=d+'/'+a[0].replace(/\/$/,'').split('/').pop(); S.fx('copy',a[0],d); },
+      mv(a){ if(a.length<2) throw new Error('uso: mv <orig> <dest>'); let d=a[1]; if(S.fx('exists',d)&&S.fx('isdir',d)) d=d+'/'+a[0].replace(/\/$/,'').split('/').pop(); S.fx('rename',a[0],d); },
+      async edit(a){
+        if(!a[0]) throw new Error('uso: edit <arquivo>'); const abs=S.fx('canon',a[0]); const r=mres(S.ctx,abs);
+        S.w('Editor aberto em uma janela; feche-a para continuar.\n',GRAY); await openFileEditor(r.d,r.rel);
+      },
+      lua(a){
+        if(a[0]==='-e') return S.runSrc(a.slice(1).join(' '),'lua -e'); if(a.length){ const p=a.shift(); return S.runFile(p,a); } return S.repl();
+      },
+      scan(a){
+        const o={}; const q=[]; for(let i=0;i<a.length;i++){ if(a[i]==='-d') o.device=a[++i]; else if(a[i]==='-h') o.disk=a[++i]; else q.push(a[i]); }
+        o.query=q.join(' '); const res=API.scanLua(o);
+        res.forEach(r=>{ S.w(('['+state.devices[r.device].short.slice(0,4)+']').padEnd(7),GRAY); S.w(r.diskLabel.padEnd(7),CYAN); S.w(r.path.padEnd(Math.max(24,Math.min(36,S.term.screen.w-30)))+' ',r.isInit?YELLOW:GREEN); S.w(fmtB(r.size)+'\n'); });
+        S.w(res.length+' arquivo(s) .lua\n',GRAY);
+      },
+      hdd(a){
+        const sub=a[0]||'list'; const dev=S.ctx.devId;
+        switch(sub){
+          case 'list': deviceDisks(dev).forEach((d,i)=>{ const st=initStatus(d);
+            S.w((i+1)+'. '+d.id.padEnd(6)+d.label.padEnd(8)+(fmtB(VFS.used(d))+'/'+fmtB(d.capacity)).padEnd(16));
+            S.w('init:'+(st==='ok'?'ok':st==='invalid'?'INVALIDO':'-'),st==='ok'?GREEN:st==='invalid'?RED:GRAY);
+            if(d.id===S.ctx.rootId) S.w('  [boot atual]',YELLOW); S.w('\n'); }); break;
+          case 'add': { const id=API.addDisk({device:dev,label:a[1],template:a[2]}); S.w('criado '+diskById(id).label+' ('+id+')\n',GREEN); break; }
+          case 'rm': { if(!a[1]) throw new Error('uso: hdd rm <hddN>'); API.removeDisk(a[1]); S.w('removido '+a[1]+'\n',GREEN); break; }
+          case 'order': API.setBootOrder(dev,a.slice(1)); S.w('ordem de boot: '+state.devices[dev].bootOrder.join(' > ')+'\n',GREEN); break;
+          case 'init': { if(!a[1]) throw new Error('uso: hdd init <hddN>'); API.setInitPriority(dev,a[1]); S.w('/init.lua de '+a[1]+' agora tem prioridade. ordem: '+state.devices[dev].bootOrder.join(' > ')+'\n',GREEN); break; }
+          case 'label': { if(!a[1]||!a[2]) throw new Error('uso: hdd label <hddN> <nome>'); API.renameDisk(a[1],a.slice(2).join(' ')); break; }
+          default: throw new Error('uso: hdd [list | add [rotulo] [empty|openos|minios] | rm <id> | order <ids...> | init <id> | label <id> <nome>]');
+        }
+      },
+      async os(a){
+        const dev=state.devices[S.ctx.devId];
+        if(!a[0]){ S.w('sistema ativo: '+dev.activeOS+'   disponíveis: '+OS_LIST.join(', ')+'\n'); return; }
+        const r=API.setOS(a[0],{reboot:true}); S.w('SYSTEM='+a[0]+' gravado no /init.lua de '+r.diskLabel+'. Reiniciando...\n',YELLOW);
+      },
+      eeprom(a){
+        const dev=state.devices[S.ctx.devId]; const sub=a[0]||'show';
+        if(sub==='show'){ S.w(dev.eeprom.label+' — '+ulen(dev.eeprom.code)+' bytes\n',CYAN); S.w(dev.eeprom.code+'\n'); }
+        else if(sub==='edit') return editEEPROM(dev.id);
+        else if(sub==='reset'){ API.resetEEPROM(dev.id); S.w('EEPROM restaurada para o BIOS padrão.\n',GREEN); }
+        else throw new Error('uso: eeprom [show|edit|reset]');
+      },
+      lsc(){ ctxComponents(S.ctx).forEach(c=>{ S.w(c.type.padEnd(12),CYAN); S.w(c.addr+'  '); S.w((c.label||'')+'\n',GRAY); }); },
+      mount(){ S.w('/            -> '+rootDisk(S.ctx).label+'\n'); ctxDisks(S.ctx).forEach(d=>S.w(('/mnt/'+d.id).padEnd(13)+'-> '+d.label+'\n')); S.w('/tmp         -> tmpfs\n'); },
+      df(){ [...ctxDisks(S.ctx),S.ctx.tmp].forEach(d=>{ const u=VFS.used(d); const p=Math.round(u/d.capacity*100); S.w(d.label.padEnd(8)+fmtB(u).padStart(9)+' /'+fmtB(d.capacity).padStart(9)+'  '+String(p).padStart(3)+'%\n'); }); },
+      free(){ const dev=state.devices[S.ctx.devId]; const f=Math.round(dev.ram*.72); S.w('total '+fmtB(dev.ram)+'   livre '+fmtB(f)+'   usado '+fmtB(dev.ram-f)+'\n'); },
+      uptime(){ S.w(((performance.now()-S.ctx.t0)/1000).toFixed(1)+' s\n'); },
+      uname(){ S.w('OpenOS-V2 1.0 '+S.host+' Lua5.3(Fengari) '+state.devices[S.ctx.devId].profile+'\n'); },
+      date(){ S.w(new Date().toLocaleString('pt-BR')+'\n'); },
+      whoami(){ S.w('root\n'); },
+      hostname(){ S.w(S.host+'\n'); },
+      history(){ S.hist.forEach((l,i)=>S.w(String(i+1).padStart(4)+'  '+l+'\n')); },
+      which(a){ if(a[0]&&S.B[a[0]]) S.w(a[0]+': embutido\n'); else { const p=a[0]&&S.findProgram(a[0]); S.w(p?S.fx('canon',p)+'\n':'não encontrado\n'); } },
+      reboot(){ S.w('Reiniciando...\n',YELLOW); setTimeout(()=>API.reboot(),200); },
+      shutdown(){ S.w('Desligando...\n',YELLOW); setTimeout(()=>API.shutdown(),200); }
+    };
+    B.poweroff=B.shutdown; B.run=B.lua; B.ll=function(a){ return B.ls.call(this,['-l',...a]); };
+    return B;
+  }
+}
+function editEEPROM(devId){
+  const dev=state.devices[devId];
+  return new Promise(res=>{
+    const ed=buildEditor({getText:()=>dev.eeprom.code,setText:t=>{ dev.eeprom.code=t; save(); emit('eeprom',{device:devId}); }});
+    openModal('✏ EEPROM — '+dev.name,ed.el,{wide:true,onClose:()=>{ if(ed.isDirty()) ed.save(); res(); }});
+  });
+}
+
+/* ============================== MiniOS: desktop gráfico ============================== */
+function createWM(root){
+  const layer=root.querySelector('.wins'), tabs=root.querySelector('.wlist'); const wins=[]; let z=10;
+  function open(o){
+    const w=h('div',{class:'win'}); const title=h('span',{class:'wt'},o.icon+' '+o.title);
+    const bmin=h('button',{title:'Minimizar'},'—'),bmax=h('button',{title:'Maximizar'},'▢'),bcl=h('button',{title:'Fechar'},'✕');
+    const bar=h('div',{class:'wbar'},title,h('span',{class:'grow'}),bmin,bmax,bcl); const body=h('div',{class:'wbody'}); w.append(bar,body);
+    const rw=layer.clientWidth||600, rh=layer.clientHeight||400, small=rw<640;
+    w.style.width=Math.min(o.w||580,rw-16)+'px'; w.style.height=Math.min(o.h||400,rh-12)+'px';
+    w.style.left=(10+(wins.length*26)%120)+'px'; w.style.top=(8+(wins.length*22)%80)+'px';
+    if(small) w.classList.add('max');
+    const obj={el:w,body,setTitle:t=>{ title.textContent=o.icon+' '+t; tab.textContent=o.icon+' '+t; }};
+    const tab=h('button',{onclick:()=>{ if(w.classList.contains('min')){ w.classList.remove('min'); focus(); } else if(w.classList.contains('act')) w.classList.add('min'); else focus(); }},o.icon+' '+o.title);
+    function focus(){ w.style.zIndex=++z; wins.forEach(x=>x.el.classList.toggle('act',x===obj)); tab.classList.toggle('act',true); wins.forEach(x=>{ if(x!==obj) x.tab.classList.remove('act'); }); if(o.onFocus) o.onFocus(); }
+    function close(){ if(o.onClose) o.onClose(); w.remove(); tab.remove(); const i=wins.indexOf(obj); if(i>=0) wins.splice(i,1); }
+    obj.tab=tab; obj.focus=focus; obj.close=close;
+    bmin.onclick=()=>{ w.classList.add('min'); }; bmax.onclick=()=>{ w.classList.toggle('max'); };
+    bcl.onclick=close; w.addEventListener('pointerdown',()=>{ if(!w.classList.contains('act')) focus(); });
+    bar.addEventListener('pointerdown',e=>{
+      if(e.target.closest('button')||w.classList.contains('max')) return;
+      const sx=e.clientX,sy=e.clientY,ox=w.offsetLeft,oy=w.offsetTop; try{ bar.setPointerCapture(e.pointerId); }catch(_){}
+      const mv=ev=>{ w.style.left=Math.max(-w.offsetWidth+70,Math.min(layer.clientWidth-70,ox+ev.clientX-sx))+'px'; w.style.top=Math.max(0,Math.min(layer.clientHeight-30,oy+ev.clientY-sy))+'px'; };
+      const up=()=>{ bar.removeEventListener('pointermove',mv); bar.removeEventListener('pointerup',up); };
+      bar.addEventListener('pointermove',mv); bar.addEventListener('pointerup',up);
+    });
+    wins.push(obj); layer.appendChild(w); tabs.appendChild(tab); focus();
+    if(o.build) o.build(body,obj);
+    return obj;
+  }
+  return {open,wins};
+}
+function startMiniOS(m){
+  const dev=state.devices[m.dev];
+  m.term.dispose(); display.innerHTML=''; display.classList.add('gui');
+  const clock=h('span',{class:'mono'},'');
+  const menu=h('div',{class:'menu',style:'display:none'});
+  const topbar=h('div',{class:'topbar'},h('button',{onclick:e=>{ e.stopPropagation(); menu.style.display=menu.style.display==='none'?'block':'none'; }},'◆ MiniOS ▾'),
+    h('span',{class:'grow',style:'text-align:center'},dev.icon+' '+dev.name),clock);
+  const icons=h('div',{class:'icons'});
+  const wins=h('div',{class:'wins'}); const dock=h('div',{class:'dock'},h('div',{class:'row wlist',style:'flex-wrap:nowrap'}));
+  const desk=h('div',{class:'desk'},topbar,menu,icons,wins,dock);
+  display.appendChild(desk);
+  const wm=createWM(desk);
+  const apps={
+    files:()=>wm.open({title:'Arquivos & HDDs (.lua)',icon:'📁',w:640,h:440,build:b=>b.appendChild(buildFileManager({devId:m.dev,diskId:m.ctx.rootId}))}),
+    term:()=>wm.open({title:'Terminal OpenOS',icon:'⌨',w:620,h:430,build:(b,win)=>{
+      const scr=new Screen(72,22); const term=makeTerm(scr,dev,m); b.style.background='#000'; b.appendChild(term.el); term.fit();
+      const sh=new Shell(m.ctx,term,{machine:m}); sh.start(); win.shell=sh; win.term=term;
+      const prevClose=win.close; win.close=()=>{ sh.dispose(); term.dispose(); prevClose(); };
+      win.el.querySelector('.wbar button:last-child').onclick=win.close; setTimeout(()=>term.focus(),50);
+    },onFocus:()=>{}}),
+    editor:(disk,path)=>wm.open({title:'Editor Lua',icon:'📝',w:600,h:430,build:b=>{
+      const ds=()=>state.hdds; const dsel=h('select'); ds().forEach(d=>dsel.appendChild(h('option',{value:d.id},state.devices[d.device].icon+' '+d.label)));
+      const pin=h('input',{class:'grow',value:path||'/init.lua',placeholder:'/caminho/arquivo.lua'}); if(disk) dsel.value=disk.id; else dsel.value=m.ctx.rootId||(ds()[0]&&ds()[0].id)||'';
+      const holder=h('div',{style:'flex:1;min-height:0'}); let ed=null;
+      const load=()=>{
+        const d=diskById(dsel.value); if(!d){ holder.textContent='Sem disco.'; return; } const p=VFS.norm(pin.value); let txt=''; try{ if(VFS.isFile(d,p)) txt=VFS.read(d,p); }catch(e){}
+        holder.textContent=''; ed=buildEditor({getText:()=>txt,lua:/\.lua$/i.test(p),setText:t=>{ VFS.write(d,p,t); emit('files'); },run:t=>runModal({title:d.label+':'+p,src:t,disk:d,name:p})}); holder.appendChild(ed.el);
+      };
+      b.style.display='flex'; b.style.flexDirection='column';
+      b.append(h('div',{class:'bar row',style:'padding:6px'},dsel,pin,h('button',{onclick:load},'Abrir')),holder); load();
+    }}),
+    monitor:()=>wm.open({title:'Monitor de Boot / EEPROM',icon:'⚡',w:620,h:460,build:b=>{
+      const box=h('div',{class:'pad mon'}); b.appendChild(box);
+      const render=()=>{
+        box.textContent=''; const order=deviceDisks(m.dev);
+        box.append(h('div',{class:'row'},h('button',{class:'pri',onclick:()=>API.reboot()},'🔄 Reiniciar (boot EEPROM)'),
+          h('button',{onclick:()=>API.setOS(dev.activeOS==='MiniOS'?'OpenOS-V2':'MiniOS',{reboot:true})},'↔ Alternar para '+(dev.activeOS==='MiniOS'?'OpenOS-V2':'MiniOS')),
+          h('button',{onclick:()=>editEEPROM(m.dev)},'✏ Editar EEPROM'),h('button',{onclick:()=>{ API.resetEEPROM(m.dev); toast('BIOS restaurada','ok'); }},'♻ BIOS padrão'),h('button',{onclick:render},'⟳')),
+          h('h4',null,'Sistema: '+dev.activeOS+' · EEPROM: '+dev.eeprom.label+' ('+fmtB(ulen(dev.eeprom.code))+')'),
+          h('h4',null,'Prioridade de boot'));
+        order.forEach((d,i)=>{ const st=initStatus(d); box.appendChild(h('div',{class:'drow'},h('b',null,(i+1)+'. '+d.label),h('span',{class:st==='ok'?'ok':st==='invalid'?'err':'mut'},'/init.lua: '+(st==='ok'?'válido':st==='invalid'?'inválido':'ausente')),d.id===m.ctx.rootId&&h('span',{class:'tag'},'boot atual'),h('span',{class:'grow'}),
+          st!=='missing'&&h('button',{onclick:()=>{ API.setInitPriority(m.dev,d.id); render(); }},'⭐ prioridade'),st!=='missing'&&h('button',{onclick:()=>openFileEditor(d,'/init.lua')},'✏ init'))); });
+        box.append(h('h4',null,'Hardware'),h('pre',{class:'log'},ctxComponents(m.ctx).map(c=>c.type.padEnd(11)+c.addr.slice(0,8)+'  '+(c.label||'')).join('\n')),
+          h('h4',null,'Log do último boot'),h('pre',{class:'log'},m.bootLog||'(vazio)'));
+      };
+      render(); const f=()=>{ if(box.isConnected) render(); }; on('change',f);
+    }})
+  };
+  m.apps=apps;
+  [['📁','Arquivos','files'],['⌨','Terminal','term'],['📝','Editor','editor'],['⚡','Boot/EEPROM','monitor']].forEach(([ic,t,k])=>{
+    icons.appendChild(h('button',{class:'dicon',onclick:()=>apps[k]()},h('b',null,ic),t));
+    dock.insertBefore(h('button',{title:t,onclick:()=>apps[k]()},ic),dock.querySelector('.wlist'));
+  });
+  dock.insertBefore(h('div',{class:'sep'}),dock.querySelector('.wlist'));
+  const mi=(t,fn)=>h('button',{onclick:()=>{ menu.style.display='none'; fn(); }},t);
+  menu.append(mi('🔄 Reiniciar (Boot EEPROM)',()=>API.reboot()),mi('⏹ Desligar',()=>API.shutdown()),mi('↔ Alternar para '+(dev.activeOS==='MiniOS'?'OpenOS-V2':'MiniOS'),()=>API.setOS(dev.activeOS==='MiniOS'?'OpenOS-V2':'MiniOS',{reboot:true})),
+    mi('ℹ Sobre',()=>toast('MiniOS 1.0 — '+dev.name+' · volume de boot: '+(diskById(m.ctx.rootId)||{}).label,'ok')));
+  desk.addEventListener('pointerdown',e=>{ if(!e.target.closest('.menu')&&!e.target.closest('.topbar button')) menu.style.display='none'; });
+  const tick=()=>{ clock.textContent=new Date().toLocaleTimeString('pt-BR'); }; tick(); const iv=setInterval(tick,1000); m.disposers.push(()=>clearInterval(iv));
+  m.disposers.push(()=>{ wm.wins.slice().forEach(w=>{ if(w.shell) w.shell.dispose(); if(w.term) w.term.dispose(); }); });
+  if(desk.clientWidth>=700) apps.files();
+}
+/* ============================================ API ============================================ */
+function changed(){ save(); emit('change'); updateHeader(); }
+function needDisk(id){ const d=diskById(id); if(!d) throw new Error('disco inexistente: '+id); return d; }
+function needDev(id){ const d=state.devices[id||state.current]; if(!d) throw new Error('dispositivo inexistente: '+id); return d; }
+function download(name,text){
+  const a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:name}); document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+const API_DOCS=[
+  ['getState()','Cópia (somente leitura) do estado completo.'],
+  ['save() / load()','Grava agora no localStorage / recarrega o estado salvo (e reinicia a máquina).'],
+  ['exportState() → string JSON','Exporta tudo: dispositivos, HDDs, arquivos, EEPROMs, sistema ativo.'],
+  ['importState(json, {boot:true})','Substitui o estado pelo JSON exportado.'],
+  ['exportLua() → string JSON','Exporta somente os arquivos .lua de todos os discos.'],
+  ['importLua(json)','Importa .lua (cria discos que não existirem). Retorna nº de arquivos.'],
+  ['setInternet(dev, on)','Liga/desliga a Internet Card do dispositivo (necessária para component.internet.request).'],
+  ['setTier(dev, 1|2|3) / setResolution(dev, w, h)','Define o tier (máximo 50×16, 80×25 ou 160×50) e a resolução do dispositivo; a resolução vale no próximo boot.'],
+  ['factoryReset({confirm:true})','Apaga o localStorage do simulador e recria o estado de fábrica (só com confirm:true).'],
+  ['listDevices() / selectDevice(id)','Dispositivos: "phone" 📱, "pc" 🖥, "server" 💻. selectDevice liga o escolhido.'],
+  ['listDisks(deviceId?)','HDDs (id, label, device, usado, capacidade, init).'],
+  ['addDisk({label,device,capacity,template})','Cria HDD; template: "empty" | "openos" | "minios". Retorna o id (ex.: "hdd6").'],
+  ['removeDisk(id) / renameDisk(id,label) / moveDisk(id,deviceId)','Gerencia discos.'],
+  ['getBootOrder(dev) / setBootOrder(dev, ids) / setInitPriority(dev, diskId)','Ordem de prioridade de boot; setInitPriority põe o disco em 1º.'],
+  ['readFile / writeFile / deleteFile / mkdir / listDir / fileExists (diskId, path, ...)','Acesso direto ao VFS de um disco.'],
+  ['scanLua({query,device,disk})','Varredura de .lua: [{device,diskLabel,path,size,...}].'],
+  ['getInit(diskId) / setInit(diskId, code)','Lê/edita o /init.lua de um disco.'],
+  ['getEEPROM(dev) / setEEPROM(code,dev) / resetEEPROM(dev)','Código Lua da EEPROM (BIOS).'],
+  ['boot(dev?) / reboot() / shutdown() / isRunning()','Boot pela EEPROM (mantém arquivos), reinício e desligamento.'],
+  ['getActiveOS(dev?) / setOS("OpenOS-V2"|"MiniOS", {reboot:true,device})','Troca o sistema (reescreve SYSTEM no /init.lua prioritário).'],
+  ['runLua(code, {device,disk}) / runFile(diskId, path)','Executa código/arquivo numa janela de terminal.'],
+  ['on(evento, fn)','Eventos: "boot", "save", "change", "files", "eeprom", "shutdown".'],
+  ['help()','Texto desta documentação.']
+];
+API={
+  version:'1.0.0',
+  getState:()=>JSON.parse(JSON.stringify(state)),
+  save:()=>{ persistNow(); return storageOK; },
+  load(){ state=loadState(); changed(); return bootMachine(state.current); },
+  exportState:()=>JSON.stringify({app:'OpenComputersWebSim',v:1,exportedAt:new Date().toISOString(),state},null,1),
+  importState(json,opt={}){
+    const o=typeof json==='string'?JSON.parse(json):json; const s=migrate(JSON.parse(JSON.stringify(o.state||o)));
+    teardown(); state=s; persistNow(); emit('change'); updateHeader(); renderPanel();
+    if(opt.boot!==false) bootMachine(state.current); return true;
+  },
+  exportLua(){
+    const out={app:'OpenComputersWebSim',kind:'lua',v:1,hdds:{}};
+    state.hdds.forEach(d=>{ const f={}; Object.keys(d.files).forEach(p=>{ if(/\.lua$/i.test(p)) f[p]=d.files[p]; }); out.hdds[d.id]={label:d.label,device:d.device,files:f}; });
+    return JSON.stringify(out,null,1);
+  },
+  importLua(json){
+    const o=typeof json==='string'?JSON.parse(json):json; if(!o||!o.hdds) throw new Error('JSON sem "hdds"'); let n=0;
+    Object.keys(o.hdds).forEach(id=>{
+      const src=o.hdds[id]; let d=diskById(id);
+      if(!d){ const nid=API.addDisk({label:src.label,device:state.devices[src.device]?src.device:'pc',template:'empty'}); d=diskById(nid); }
+      Object.keys(src.files||{}).forEach(p=>{ VFS.write(d,p,src.files[p]); n++; });
+    });
+    changed(); return n;
+  },
+  factoryReset(opt){
+    if(!opt||opt.confirm!==true) throw new Error('factoryReset exige {confirm:true} (apaga TODOS os dados salvos)');
+    try{ if(storage) storage.removeItem(KEY); }catch(e){} memStore={};
+    teardown(); state=defaultState(); persistNow(); emit('change'); updateHeader(); renderPanel(); return bootMachine(state.current);
+  },
+  listDevices:()=>Object.values(state.devices).map(d=>({id:d.id,icon:d.icon,name:d.name,profile:d.profile,activeOS:d.activeOS,bootOrder:d.bootOrder.slice(),disks:deviceDisks(d.id).map(x=>x.id),current:d.id===state.current})),
+  selectDevice(id){ needDev(id); state.current=id; changed(); return bootMachine(id); },
+  listDisks:dev=>state.hdds.filter(d=>!dev||d.device===dev).map(d=>({id:d.id,label:d.label,device:d.device,used:VFS.used(d),capacity:d.capacity,init:initStatus(d),files:Object.keys(d.files).length})),
+  addDisk(o={}){
+    const n=state.hdds.reduce((a,d)=>Math.max(a,parseInt((d.id.match(/\d+$/)||[0])[0],10)||0),0)+1; const dev=o.device||state.current; needDev(dev);
+    const sets=o.template==='openos'?['openos']:o.template==='minios'?['minios']:[];
+    const d=newDisk('hdd'+n,o.label||'HDD '+n,dev,sets,o.capacity); state.hdds.push(d); state.devices[dev].bootOrder.push(d.id); changed(); return d.id;
+  },
+  removeDisk(id){
+    const d=needDisk(id); state.hdds=state.hdds.filter(x=>x!==d); Object.values(state.devices).forEach(v=>{ v.bootOrder=v.bootOrder.filter(i=>i!==id); });
+    if(machine&&machine.ctx.rootId===id){ machine.ctx.rootId=null; toast('O disco de boot foi removido. Reinicie.','err'); } changed(); return true;
+  },
+  renameDisk(id,label){ needDisk(id).label=String(label); changed(); return true; },
+  moveDisk(id,dev){ const d=needDisk(id); needDev(dev); state.devices[d.device].bootOrder=state.devices[d.device].bootOrder.filter(i=>i!==id); d.device=dev; state.devices[dev].bootOrder.push(id); changed(); return true; },
+  getBootOrder:dev=>deviceDisks(needDev(dev).id).map(d=>d.id),
+  setBootOrder(dev,ids){ const dv=needDev(dev); const mine=state.hdds.filter(d=>d.device===dv.id).map(d=>d.id); const o=ids.filter((i,k)=>mine.includes(i)&&ids.indexOf(i)===k); mine.forEach(i=>{ if(!o.includes(i)) o.push(i); }); dv.bootOrder=o; changed(); return o; },
+  setTier(dev,t){ const dv=needDev(dev); const n=Number(t); if(!TIER_RES[n]) throw new Error('tier inválido (use 1, 2 ou 3)'); dv.tier=n; dv.res=TIER_RES[n].slice(); changed(); return dv.res.slice(); },
+  setResolution(dev,w,hh){ const dv=needDev(dev); const mx=TIER_RES[dv.tier]; const W=Number(w)|0,H=Number(hh)|0; if(W<1||H<1||W>mx[0]||H>mx[1]) throw new Error('resolução acima do máximo do tier '+dv.tier+' ('+mx.join('x')+')'); dv.res=[W,H]; changed(); return dv.res.slice(); },
+  setInternet(dev,on){ const dv=needDev(dev); dv.inet=!!on; changed(); return dv.inet; },
+  setInitPriority(dev,id){ const dv=needDev(dev); const d=needDisk(id); if(d.device!==dv.id) throw new Error(id+' não pertence a '+dv.id); if(d.files['/init.lua']==null) throw new Error(id+' não tem /init.lua'); dv.bootOrder=[id,...dv.bootOrder.filter(i=>i!==id)]; changed(); return dv.bootOrder.slice(); },
+  readFile:(id,p)=>VFS.read(needDisk(id),p),
+  writeFile(id,p,data){ VFS.write(needDisk(id),p,data); emit('files',{disk:id,path:p}); return true; },
+  deleteFile(id,p){ VFS.remove(needDisk(id),p); emit('files',{disk:id,path:p}); return true; },
+  mkdir(id,p){ VFS.mkdirp(needDisk(id),p); return true; },
+  listDir:(id,p)=>VFS.list(needDisk(id),p||'/'),
+  fileExists:(id,p)=>VFS.exists(needDisk(id),p),
+  scanLua(o={}){
+    const q=(o.query||'').toLowerCase(); const out=[]; const order=Object.keys(state.devices);
+    state.hdds.slice().sort((a,b)=>order.indexOf(a.device)-order.indexOf(b.device)).forEach(d=>{
+      if(o.device&&d.device!==o.device) return; if(o.disk&&d.id!==o.disk) return;
+      Object.keys(d.files).sort().forEach(p=>{
+        if(!/\.lua$/i.test(p)) return; if(q&&!(p.toLowerCase().includes(q)||d.label.toLowerCase().includes(q)||d.id.includes(q))) return;
+        out.push({device:d.device,deviceIcon:state.devices[d.device].icon,deviceName:state.devices[d.device].name,disk:d.id,diskLabel:d.label,path:p,size:ulen(d.files[p]),isInit:p==='/init.lua',bootPriority:state.devices[d.device].bootOrder.indexOf(d.id)+1});
+      });
+    });
+    return out;
+  },
+  getInit:id=>{ const v=needDisk(id).files['/init.lua']; return v==null?null:v; },
+  setInit(id,code){ VFS.write(needDisk(id),'/init.lua',code); emit('files'); emit('change'); return true; },
+  getEEPROM:dev=>needDev(dev).eeprom.code,
+  setEEPROM(code,dev){ needDev(dev).eeprom.code=String(code); changed(); return true; },
+  resetEEPROM(dev){ needDev(dev).eeprom.code=EEPROM_DEFAULT(); changed(); return true; },
+  boot(dev){ if(dev&&dev!==state.current){ needDev(dev); state.current=dev; } return bootMachine(state.current); },
+  reboot(){ return bootMachine(state.current); },
+  shutdown(){ teardown(); showOff(); emit('shutdown',{device:state.current}); return true; },
+  isRunning:()=>!!machine,
+  getActiveOS:dev=>needDev(dev).activeOS,
+  setOS(name,o={}){
+    if(!OS_LIST.includes(name)) throw new Error('sistema inválido (use '+OS_LIST.join(' ou ')+')');
+    const dv=needDev(o.device||(machine&&machine.dev)); const d=deviceDisks(dv.id).find(x=>x.files['/init.lua']!=null); if(!d) throw new Error('nenhum disco com /init.lua em '+dv.id);
+    const re=/(local\s+SYSTEM\s*=\s*)(["'])[^"']*\2/; const src=d.files['/init.lua'];
+    if(!re.test(src)) throw new Error('o /init.lua de '+d.label+' não tem a linha: local SYSTEM = "..." — edite-o manualmente');
+    VFS.write(d,'/init.lua',src.replace(re,'$1"'+name+'"')); dv.activeOS=name; emit('files'); changed();
+    if(o.reboot!==false) setTimeout(()=>{ state.current=dv.id; bootMachine(dv.id); },150);
+    return {ok:true,disk:d.id,diskLabel:d.label};
+  },
+  runLua(code,o={}){ const disk=o.disk?needDisk(o.disk):null; return runModal({title:'script',src:code,disk,devId:o.device,name:'script'}); },
+  runFile(id,p){ const d=needDisk(id); return runModal({title:d.label+':'+p,src:VFS.read(d,p),disk:d,name:p}); },
+  on,
+  help(){ const t=API_DOCS.map(r=>'OpenComputersAPI.'+r[0]+'\n    '+r[1]).join('\n'); console.log(t); return t; }
+};
+API.switchOS=API.setOS;
+window.OpenComputersAPI=API;
+
+/* ============================================ cabeçalho + painel ============================================ */
+function updateBadges(){
+  const sb=$('#stbadge'); if(!sb) return;
+  sb.textContent=storageOK?'💾 localStorage OK':'⚠ só em memória'; sb.className='badge '+(storageOK?'ok':'err');
+}
+function updateHeader(){
+  const bar=$('#devbar'); bar.textContent='';
+  Object.values(state.devices).forEach(d=>bar.appendChild(h('button',{class:d.id===state.current?'act':'',title:d.name,onclick:()=>API.selectDevice(d.id)},d.icon+' '+d.short)));
+  const dev=state.devices[state.current];
+  $('#osbadge').textContent=(machine?(machine.state==='running'?'🟢 ':machine.state==='booting'?'🟡 ':'🔴 '):'⚫ ')+dev.activeOS;
+  $('#bPower').disabled=!!machine; $('#bOff').disabled=!machine; updateBadges();
+  const mh=$('#mhead'); if(mh) mh.textContent=dev.icon+' '+dev.name+' — HDDs: '+(deviceDisks(dev.id).map(d=>d.label).join(', ')||'nenhum')+' — boot: '+(dev.bootOrder.map(i=>(diskById(i)||{}).label).join(' > ')||'-');
+}
+let panelTab='disks';
+const TABS=[['disks','💾 Discos'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API']];
+function renderPanel(){
+  const p=$('#panel'); const keep=p.querySelector('.tabbody'); const st=keep?keep.scrollTop:0; p.textContent='';
+  p.appendChild(h('div',{class:'tabs'},TABS.map(([k,t])=>h('button',{class:k===panelTab?'act':'',onclick:()=>{ panelTab=k; renderPanel(); }},t))));
+  const body=h('div',{class:'tabbody'}); p.appendChild(body);
+  try{ body.appendChild({disks:tabDisks,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
+  body.scrollTop=st;
+}
+function tabDisks(){
+  const box=h('div');
+  Object.values(state.devices).forEach(dv=>{
+    const ds=deviceDisks(dv.id);
+    const sec=h('div',{class:'sec'},h('h3',null,dv.icon+' '+dv.name+' · SO: '+dv.activeOS));
+    const ck=h('input',{type:'checkbox'}); ck.checked=dv.inet!==false;
+    ck.addEventListener('change',()=>API.setInternet(dv.id,ck.checked));
+    sec.appendChild(h('label',{class:'row mut',style:'margin:2px 0 6px;cursor:pointer'},ck,' Internet Card (permite HTTP para programas Lua)'));
+    const mx=TIER_RES[dv.tier];
+    const tierBtns=[1,2,3].map(t=>h('button',{class:dv.tier===t?'act':'',onclick:()=>{ API.setTier(dv.id,t); toast(dv.name+': tier '+t+' (máx '+TIER_RES[t].join('×')+')','ok'); }},'T'+t+' · '+TIER_RES[t].join('×')));
+    sec.appendChild(h('div',{class:'row',style:'margin:2px 0 6px'},h('span',{class:'mut'},'Tier:'),tierBtns));
+    const presets=[[50,16],[80,25],[160,50]].filter(([w,hh])=>w<=mx[0]&&hh<=mx[1]);
+    if(!presets.some(([w,hh])=>w===dv.res[0]&&hh===dv.res[1])) presets.push(dv.res.slice());
+    const resSel=h('select',null,presets.map(([w,hh])=>h('option',{value:w+'x'+hh},w+' × '+hh)));
+    resSel.value=dv.res[0]+'x'+dv.res[1];
+    resSel.addEventListener('change',()=>{ const [w,hh]=resSel.value.split('x').map(Number); API.setResolution(dv.id,w,hh); toast('Resolução '+w+'×'+hh+' — vale no próximo boot','ok'); });
+    sec.appendChild(h('div',{class:'row',style:'margin:2px 0 6px'},h('span',{class:'mut'},'Resolução (vale no próximo boot):'),resSel));
+    if(!ds.length) sec.appendChild(h('div',{class:'mut'},'Sem discos (a BIOS não terá o que bootar).'));
+    ds.forEach((d,i)=>{
+      const st=initStatus(d);
+      const lbl=h('input',{value:d.label,style:'width:90px'}); lbl.addEventListener('change',()=>API.renameDisk(d.id,lbl.value));
+      const dsel=h('select',null,Object.values(state.devices).map(x=>h('option',{value:x.id},x.icon+' '+x.short))); dsel.value=d.device; dsel.addEventListener('change',()=>API.moveDisk(d.id,dsel.value));
+      const swap=k=>{ const ids=ds.map(x=>x.id); [ids[i],ids[k]]=[ids[k],ids[i]]; API.setBootOrder(dv.id,ids); };
+      sec.appendChild(h('div',{class:'card'},
+        h('div',{class:'row'},h('b',null,(i+1)+'.'),lbl,h('span',{class:'mut mono'},d.id),h('span',{class:'mut'},fmtB(VFS.used(d))+'/'+fmtB(d.capacity)),
+          h('span',{class:st==='ok'?'ok':st==='invalid'?'err':'mut'},'init.lua: '+(st==='ok'?'válido':st==='invalid'?'INVÁLIDO':'ausente'))),
+        h('div',{class:'row',style:'margin-top:6px'},dsel,
+          h('button',{title:'Subir na prioridade',disabled:i===0,onclick:()=>swap(i-1)},'▲'),
+          h('button',{title:'Descer na prioridade',disabled:i===ds.length-1,onclick:()=>swap(i+1)},'▼'),
+          st!=='missing'&&h('button',{title:'Dar prioridade a este /init.lua',onclick:()=>API.setInitPriority(dv.id,d.id)},'⭐'),
+          h('button',{title:'Arquivos',onclick:()=>openModal('🗂 Arquivos — '+d.label,buildFileManager({diskId:d.id}),{wide:true})},'🗂'),
+          h('button',{title:'Editar /init.lua',onclick:()=>openFileEditor(d,'/init.lua')},'✏ init'),
+          h('button',{class:'dng',title:'Remover',onclick:async()=>{ if(await confirmBox('Remover '+d.label+' e todos os seus arquivos?','Remover',true)) API.removeDisk(d.id); }},'🗑'))));
+    });
+    box.appendChild(sec);
+  });
+  const dev=h('select',null,Object.values(state.devices).map(x=>h('option',{value:x.id},x.icon+' '+x.short))); dev.value=state.current;
+  const lab=h('input',{placeholder:'rótulo (opcional)',style:'width:130px'});
+  const tpl=h('select',null,h('option',{value:'empty'},'Vazio'),h('option',{value:'openos'},'Com OpenOS-V2'),h('option',{value:'minios'},'Com MiniOS'));
+  box.appendChild(h('div',{class:'sec'},h('h3',null,'＋ Adicionar HDD'),h('div',{class:'row'},dev,lab,tpl,h('button',{class:'pri',onclick:()=>{ const id=API.addDisk({device:dev.value,label:lab.value.trim()||undefined,template:tpl.value}); toast('Criado '+diskById(id).label,'ok'); }},'Adicionar'))));
+  return box;
+}
+function tabScan(){
+  const box=h('div'); const q=h('input',{placeholder:'nome, caminho ou HDD…',class:'grow'});
+  const dv=h('select',null,h('option',{value:''},'Todos os dispositivos'),Object.values(state.devices).map(x=>h('option',{value:x.id},x.icon+' '+x.short)));
+  const dk=h('select',null,h('option',{value:''},'Todos os discos'),state.hdds.map(d=>h('option',{value:d.id},d.label)));
+  const out=h('div'); const go=()=>renderScanResults(out,API.scanLua({query:q.value.trim(),device:dv.value,disk:dk.value}),go);
+  q.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); }); dv.addEventListener('change',go); dk.addEventListener('change',go);
+  const nd=h('select',null,state.hdds.map(d=>h('option',{value:d.id},d.label))); const np=h('input',{value:'/home/novo.lua',class:'grow'});
+  box.append(h('div',{class:'row'},q,h('button',{class:'pri',onclick:go},'🔎 Varrer')),h('div',{class:'row',style:'margin:6px 0'},dv,dk),out,
+    h('div',{class:'sec',style:'margin-top:12px'},h('h3',null,'＋ Novo .lua'),h('div',{class:'row'},nd,np,h('button',{onclick:()=>{ const d=diskById(nd.value); if(!d) return; let p=VFS.norm(np.value); if(!/\.lua$/i.test(p)) p+='.lua'; if(!VFS.isFile(d,p)) VFS.write(d,p,'print("Olá, OpenComputers!")\n'); emit('files'); openFileEditor(d,p).then(go); }},'Criar / abrir'))));
+  go(); return box;
+}
+function tabBoot(){
+  const dv=state.devices[state.current]; const box=h('div');
+  const osSel=h('select',null,OS_LIST.map(o=>h('option',{value:o},o))); osSel.value=dv.activeOS;
+  box.append(h('div',{class:'sec'},h('h3',null,'Sistema operacional ('+dv.icon+' '+dv.short+')'),
+    h('div',{class:'row'},osSel,h('button',{class:'pri',onclick:()=>{ try{ const r=API.setOS(osSel.value,{reboot:true,device:dv.id}); toast('SYSTEM gravado no /init.lua de '+r.diskLabel,'ok'); }catch(e){ toast(e.message,'err'); } }},'Alternar e reiniciar')),
+    h('div',{class:'mut',style:'margin-top:4px'},'Reescreve a linha local SYSTEM = "…" do /init.lua com prioridade e reinicia (arquivos preservados).')));
+  const order=deviceDisks(dv.id);
+  box.append(h('div',{class:'sec'},h('h3',null,'Ordem de boot'),
+    order.map((d,i)=>{ const st=initStatus(d); return h('div',{class:'drow'},h('b',null,(i+1)+'. '+d.label),h('span',{class:'grow '+(st==='ok'?'ok':st==='invalid'?'err':'mut')},'/init.lua '+(st==='ok'?'válido':st==='invalid'?'inválido':'ausente')),
+      st!=='missing'&&h('button',{onclick:()=>API.setInitPriority(dv.id,d.id)},'⭐'),st!=='missing'&&h('button',{onclick:()=>openFileEditor(d,'/init.lua')},'✏')); }),
+    !order.length&&h('div',{class:'mut'},'Nenhum disco.'),
+    h('div',{class:'row',style:'margin-top:6px'},h('button',{onclick:()=>API.reboot()},'🔄 Reiniciar / Boot'))));
+  const ta=h('textarea',{class:'ed',spellcheck:'false',wrap:'off',style:'height:220px'}); ta.value=dv.eeprom.code;
+  const msg=h('span',{class:'mut'});
+  box.append(h('div',{class:'sec'},h('h3',null,'EEPROM (BIOS em Lua) — '+dv.eeprom.label),ta,
+    h('div',{class:'row',style:'margin-top:6px'},
+      h('button',{class:'pri',onclick:()=>{ API.setEEPROM(ta.value,dv.id); toast('EEPROM gravada (vale no próximo boot)','ok'); }},'💾 Gravar'),
+      h('button',{onclick:()=>{ if(!luaReady){ msg.textContent='Lua indisponível'; return; } const r=callLua('__check',ta.value); msg.className=r[0]?'ok':'err'; msg.textContent=r[0]?'✔ sintaxe OK':'✖ '+r[1]; }},'✔ Sintaxe'),
+      h('button',{onclick:()=>{ API.resetEEPROM(dv.id); ta.value=dv.eeprom.code; toast('BIOS padrão restaurada','ok'); }},'♻ BIOS padrão'),msg)));
+  box.append(h('div',{class:'sec'},h('h3',null,'Log do último boot'),h('pre',{class:'log'},machine?machine.bootLog||'(vazio)':'(máquina desligada)')));
+  return box;
+}
+function tabState(){
+  const bytes=JSON.stringify(state).length; const box=h('div'); const ta=h('textarea',{style:'width:100%;height:110px',placeholder:'Cole aqui um JSON exportado…'});
+  const file=h('input',{type:'file',accept:'.json,application/json',style:'display:none'});
+  const readFile=cb=>{ file.onchange=()=>{ const f=file.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>cb(String(r.result)); r.readAsText(f); file.value=''; }; file.click(); };
+  box.append(h('div',{class:'sec'},h('h3',null,'Persistência'),h('div',null,storageOK?'✔ Salvando automaticamente no localStorage':'⚠ localStorage indisponível/cheio — dados só em memória'),h('div',{class:'mut'},'Tamanho salvo: '+fmtB(bytes)+' · Reiniciar/F5/fechar a aba NÃO apaga arquivos.')),
+    h('div',{class:'sec'},h('h3',null,'Exportar / Importar'),
+      h('div',{class:'row'},h('button',{onclick:()=>download('opencomputers-estado.json',API.exportState())},'⬇ Exportar tudo'),h('button',{onclick:()=>download('opencomputers-lua.json',API.exportLua())},'⬇ Exportar só .lua')),
+      h('div',{class:'row',style:'margin:6px 0'},
+        h('button',{onclick:()=>readFile(t=>{ try{ API.importState(t); toast('Estado importado','ok'); }catch(e){ toast(e.message,'err'); } })},'⬆ Importar estado (arquivo)'),
+        h('button',{onclick:()=>readFile(t=>{ try{ toast(API.importLua(t)+' arquivo(s) .lua importados','ok'); }catch(e){ toast(e.message,'err'); } })},'⬆ Importar .lua (arquivo)')),
+      ta,h('div',{class:'row',style:'margin-top:6px'},
+        h('button',{onclick:async()=>{ const t=ta.value.trim(); if(!t) return; try{ const o=JSON.parse(t); if(o.kind==='lua'){ toast(API.importLua(o)+' .lua importados','ok'); } else if(await confirmBox('Substituir TODO o estado atual pelo JSON colado?','Importar',true)){ API.importState(o); toast('Estado importado','ok'); } }catch(e){ toast('Erro: '+e.message,'err'); } }},'Importar colado'))),
+    h('div',{class:'sec card',style:'border-color:var(--err)'},h('h3',{class:'err'},'Zona de perigo'),h('div',{class:'mut'},'Apaga os dados salvos do simulador e recria o estado de fábrica (discos, arquivos, EEPROM). Só acontece se você confirmar.'),
+      h('div',{style:'margin-top:6px'},h('button',{class:'dng',onclick:async()=>{ if(await confirmFactoryReset()){ API.factoryReset({confirm:true}); toast('Padrão de fábrica restaurado','ok'); } }},svgIcon('<g transform="rotate(-35 12 12)"><rect x="8.5" y="7" width="7" height="13" rx="1.5"/><path d="M12 7c0-2 1-3.5 3-4"/></g>',14),' Restaurar Padrão de Fábrica'))),file);
+  return box;
+}
+function svgIcon(inner,size){
+  const t=document.createElement('template');
+  t.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">'+inner+'</svg>';
+  return t.content.firstChild;
+}
+function confirmFactoryReset(){
+  return new Promise(res=>{
+    let m; let settled=false; const done=v=>{ if(settled) return; settled=true; if(m) m.close(); res(v); };
+    const body=h('div',{class:'pad'},
+      h('p',null,'Restaurar Padrão de Fábrica apaga TODOS os seus arquivos .lua, HDDs e configurações salvos neste navegador.'),
+      h('p',{class:'err'},'Esta ação não pode ser desfeita.'),
+      h('p',{class:'mut'},'Recomendado: baixe um backup antes de continuar.'),
+      h('div',{class:'row end',style:'margin-top:10px'},
+        h('button',{onclick:()=>done(false)},'Cancelar'),
+        h('button',{onclick:()=>{ try{ download('opencomputers-backup-'+Date.now()+'.json',API.exportState()); toast('Backup baixado','ok'); }catch(e){ toast('Falha no backup: '+e.message,'err'); } }},'⬇ Exportar backup'),
+        h('button',{class:'dng',onclick:()=>done(true)},'Restaurar padrão de fábrica')));
+    m=openModal('Confirmação',body,{onClose:()=>done(false)});
+  });
+}
+function tabApi(){
+  return h('div',null,h('p',{class:'mut'},'Disponível no console e em qualquer script da página como window.OpenComputersAPI.'),
+    API_DOCS.map(r=>h('div',{class:'drow',style:'display:block'},h('code',{style:'color:var(--ac)'},r[0]),h('div',{class:'mut'},r[1]))),
+    h('pre',{class:'log',style:'margin-top:8px'},'OpenComputersAPI.addDisk({label:"HDD 6",template:"minios"});\nOpenComputersAPI.writeFile("hdd1","/home/oi.lua",\'print("oi")\');\nOpenComputersAPI.scanLua({query:"oi"});\nOpenComputersAPI.setOS("MiniOS");'));
+}
+
+
+/* ============================== Diagnóstico de componentes ============================== */
+function tabDiag(){
+  const dv=state.devices[state.current]; const box=h('div');
+  const ctx=makeCtx(dv.id,null); const fake={ctx,term:null,cwd:'/'};
+  const rows=[];
+  const fmt=v=>{ const t=JSON.stringify(v); return t===undefined?'undefined':(t.length>160?t.slice(0,160)+'…':t); };
+  const probe=(label,fn)=>{
+    let ok,txt;
+    try{ ok=true; txt=fmt(fn()); }catch(e){ ok=false; txt=String((e&&e.message)||e); }
+    rows.push(h('div',{class:'drow',style:'display:block'},
+      h('b',null,label),
+      h('div',{class:ok?'ok':'err',style:'font-family:ui-monospace,monospace;word-break:break-all'},(ok?'✔ ':'✖ ')+txt)));
+  };
+  const comps=ctxComponents(ctx);
+  comps.forEach(c=>{
+    const head=c.type+'  '+c.addr;
+    if(c.type==='eeprom') probe('eeprom · get (tamanho do código)',()=>{ const r=invoke(fake,c.addr,'get',[]); return (r&&r[0]!=null)?String(r[0]).length+' bytes':r; });
+    else if(c.type==='internet'){
+      probe('internet · isHttpEnabled',()=>invoke(fake,c.addr,'isHttpEnabled',[]));
+      probe('internet · isTcpEnabled',()=>invoke(fake,c.addr,'isTcpEnabled',[]));
+    }
+    else if(c.type==='filesystem'){
+      probe('filesystem '+c.label+' · getLabel',()=>invoke(fake,c.addr,'getLabel',[]));
+      probe('filesystem '+c.label+' · list /',()=>invoke(fake,c.addr,'list',['/']));
+    }
+    else if(c.type==='robot') probe('robot · inventorySize',()=>invoke(fake,c.addr,'inventorySize',[]));
+    else if(c.type==='computer') probe('computer · address',()=>state.devices[dv.id].addrs.computer);
+    else rows.push(h('div',{class:'drow mut',style:'display:block'},head+' — teste pelo terminal (gpu, screen e keyboard não têm probe aqui).'));
+  });
+  if(!dv.inet) rows.push(h('div',{class:'mut',style:'margin-top:6px'},'Internet Card desligada neste dispositivo: o componente não aparece para os programas.'));
+  box.append(
+    h('div',{class:'sec'},h('h3',null,'Diagnóstico — '+dv.icon+' '+dv.name),
+      h('div',{class:'mut'},'Chama os mesmos métodos que os programas Lua usam. Não grava nada no disco.')),
+    h('div',{class:'sec'},rows),
+    h('div',{class:'row',style:'margin-top:6px'},h('button',{onclick:()=>renderPanel()},'🔄 Executar de novo')));
+  return box;
+}
+
+/* ============================== Biblioteca de exemplos ============================== */
+const EXAMPLES=[
+  {name:'hello.lua', desc:'Mensagem colorida no terminal', code:[
+    'local gpu = component.gpu',
+    'gpu.setForeground(0x00FF00)',
+    'print("Olá, OpenComputers!")',
+    'gpu.setForeground(0xFFFFFF)',
+    'print("Computador: " .. computer.address())'].join('\n')+'\n'},
+  {name:'lsc.lua', desc:'Lista os componentes ligados a esta máquina', code:[
+    'for addr, ty in component.list() do',
+    '  print(string.format("%-12s %s", ty, addr))',
+    'end'].join('\n')+'\n'},
+  {name:'internet.lua', desc:'Baixa uma URL com a Internet Card (passe a URL como argumento)', code:[
+    'local url = (...) or "https://raw.githubusercontent.com/OpenComputersMod/OpenComputers/master/README.md"',
+    'if not component.isAvailable("internet") then',
+    '  print("Sem Internet Card nesta máquina") return',
+    'end',
+    'local req = component.internet.request(url)',
+    'local data = ""',
+    'while true do',
+    '  local chunk = req.read(math.huge)',
+    '  if not chunk then break end',
+    '  data = data .. chunk',
+    'end',
+    'req.close()',
+    'print(#data .. " bytes recebidos de " .. url)'].join('\n')+'\n'}
+];
+function tabExamples(){
+  const dv=state.devices[state.current]; const box=h('div');
+  const disks=deviceDisks(dv.id);
+  const dsel=h('select',null,disks.map(d=>h('option',{value:d.id},d.label)));
+  const dir=h('input',{value:'/home',class:'grow'});
+  const msg=h('div',{class:'mut',style:'margin-top:6px'});
+  box.append(h('div',{class:'sec'},h('h3',null,'Exemplos para '+dv.icon+' '+dv.name),
+    h('div',{class:'mut'},'Escolha um HDD e uma pasta; o arquivo é criado lá. Depois rode com "lua <arquivo>" no terminal.')));
+  if(!disks.length){ box.append(h('div',{class:'mut'},'Este dispositivo não tem HDD. Adicione um na aba Discos.')); return box; }
+  box.append(h('div',{class:'row',style:'margin-bottom:8px'},dsel,dir));
+  EXAMPLES.forEach(ex=>{
+    box.append(h('div',{class:'drow',style:'display:block'},
+      h('div',{class:'row'},h('b',null,ex.name),h('span',{class:'mut grow'},ex.desc),
+        h('button',{class:'pri',onclick:()=>{
+          const d=diskById(dsel.value); if(!d){ msg.textContent='HDD inválido'; return; }
+          let p=VFS.norm((dir.value.trim()||'/home')+'/'+ex.name);
+          if(VFS.isFile(d,p) && !confirm(p+' já existe. Sobrescrever?')) return;
+          VFS.write(d,p,ex.code); emit('files');
+          msg.className='ok'; msg.textContent='✔ '+p+' criado em '+d.label+'. Rode: lua '+p;
+        }},'Instalar')),
+      h('pre',{class:'log',style:'margin-top:4px;max-height:140px'},ex.code)));
+  });
+  box.append(msg);
+  return box;
+}
+
+/* ============================================ inicialização ============================================ */
+$('#bPower').onclick=()=>API.boot();
+$('#bReboot').onclick=()=>API.reboot();
+$('#bOff').onclick=()=>API.shutdown();
+$('#bPanel').onclick=()=>$('#main').classList.toggle('nopanel');
+if(window.innerWidth<960) $('#main').classList.add('nopanel');
+let _pt=0; on('change',()=>{ clearTimeout(_pt); _pt=setTimeout(renderPanel,60); });
+(async function init(){
+  measureChar(); updateHeader(); renderPanel();
+  const ok=await window.__fengariReady;
+  if(ok){ try{ initLua(); }catch(e){ luaErr=e.message; console.error(e); } } else luaErr='Fengari não carregou (sem internet / CDN bloqueado).';
+  renderPanel(); bootMachine(state.current);
+})();
+})();
+</script>
+</body>
+</html>
