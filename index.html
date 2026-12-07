@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>OpenComputers Web Simulator</title>
+<title>OpenComputers Web Simulator V1.0</title>
 <style>
 :root{--bg:#0d1117;--panel:#161b22;--panel2:#1f2630;--bd:#30363d;--tx:#e6edf3;--mut:#8b949e;--ac:#58a6ff;--ok:#3fb950;--warn:#d29922;--err:#f85149}
 *{box-sizing:border-box}
@@ -1070,10 +1070,10 @@ function newDevice(id){
   const def=DEV_DEF[id];
   return {id,icon:def.icon,name:def.name,short:def.short,profile:def.profile,res:def.res.slice(),ram:def.ram,tier:def.tier,inet:true,bootOrder:[],activeOS:def.os,
     eeprom:{label:'EEPROM (Lua BIOS)',code:EEPROM_DEFAULT(),data:''},
-    addrs:{computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid()}};
+    addrs:{computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid(),modem:uuid()}};
 }
 function defaultState(){
-  const S={v:1,current:'pc',devices:{phone:newDevice('phone'),pc:newDevice('pc'),server:newDevice('server')},hdds:[]};
+  const S={v:1,current:'pc',devices:{phone:newDevice('phone'),pc:newDevice('pc'),server:newDevice('server')},hdds:[],net:{cable:{pc:true,server:true,phone:true}}};
   const add=(n,dev,sets)=>{ S.hdds.push(newDisk('hdd'+n,'HDD '+n,dev,sets)); S.devices[dev].bootOrder.push('hdd'+n); };
   add(1,'pc',['openos','pc-host']);
   add(2,'pc',['data']);
@@ -1091,7 +1091,7 @@ function migrate(s){
     d.res=d.res||def.res.slice(); d.ram=d.ram||def.ram; d.tier=TIER_RES[d.tier]?d.tier:def.tier;
     { const mx=TIER_RES[d.tier]; if(d.res[0]>mx[0]||d.res[1]>mx[1]) d.res=mx.slice(); } d.activeOS=OS_LIST.includes(d.activeOS)?d.activeOS:def.os;
     d.eeprom=d.eeprom||{}; d.eeprom.label=d.eeprom.label||'EEPROM (Lua BIOS)'; if(typeof d.eeprom.code!=='string'||!d.eeprom.code.trim()) d.eeprom.code=EEPROM_DEFAULT(); d.eeprom.data=d.eeprom.data||'';
-    d.addrs=Object.assign({computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid()},d.addrs||{});
+    d.addrs=Object.assign({computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid(),modem:uuid()},d.addrs||{});
     d.bootOrder=Array.isArray(d.bootOrder)?d.bootOrder:[]; d.inet=d.inet!==false;
   }
   s.hdds=s.hdds.filter(x=>x&&x.id&&typeof x.files==='object');
@@ -1102,6 +1102,8 @@ function migrate(s){
     s.hdds.filter(x=>x.device===id&&!d.bootOrder.includes(x.id)).forEach(x=>d.bootOrder.push(x.id));
   }
   if(!s.devices[s.current]) s.current='pc';
+  s.net=s.net||{};
+  s.net.cable=Object.assign({pc:true,server:true,phone:true},s.net.cable||{});
   return s;
 }
 let storage=null, storageOK=false, memStore={};
@@ -1258,6 +1260,7 @@ function ctxComponents(ctx){
   out.push({addr:a.keyboard,type:'keyboard',label:''});
   ctxDisks(ctx).forEach(d=>out.push({addr:d.uuid,type:'filesystem',label:d.label+'  '+fmtB(VFS.used(d))+'/'+fmtB(d.capacity)}));
   if(dev.profile==='phone') out.push({addr:a.robot,type:'robot',label:'robot'});
+  out.push({addr:a.modem,type:'modem',label:state.net.cable[ctx.devId]?'cabo conectado':'sem cabo'});
   if(dev.inet) out.push({addr:a.inet,type:'internet',label:'Internet Card'});
   return out;
 }
@@ -1359,6 +1362,7 @@ function invoke(t,addr,m,a){
   if(addr===ad.robot&&dev.profile==='phone') return robotCall(ctx,m,a);
   if(addr===ad.inet){ switch(m){ case 'isHttpEnabled': return [true]; case 'isTcpEnabled': return [false]; case 'maxReadBufferSize': return [2048]; default: throw new Error('internet: método não suportado: '+m); } }
   if(addr===ad.keyboard||addr===ad.computer) return [];
+  if(addr===ad.modem) return modemCall(ctx.devId,m,a);
   const disk=ctxDisks(ctx).find(x=>x.uuid===addr);
   if(disk) return diskCall(disk,m,a);
   throw new Error('componente inexistente: '+addr);
@@ -1402,7 +1406,7 @@ const HOST={
         if(!OS_LIST.includes(a)) throw new Error('sistema desconhecido: '+a+' (use OpenOS-V2 ou MiniOS)');
         if(machine) machine.pendingOS=a; return true;
       }
-      case 'power': { const rb=!!a; setTimeout(()=>{ if(rb) API.reboot(); else API.shutdown(); },30); return true; }
+      case 'power': { const rb=!!a; setTimeout(()=>powerDevice(ctx.devId,rb),30); return true; }
       case 'beep': beep(a,b); return true;
     }
   }
@@ -1685,6 +1689,47 @@ function killTask(t,msg){
   finishTask(t,false,msg||'interrompido');
 }
 let machine=null, bootGen=0, API=null;
+/* ============================== Rede cabeada (modem) ============================== */
+const NET={ports:{},running:{},log:[]};   // ports[devId]=Set de portas abertas; running[devId]=máquina ativa
+const netOn=id=>!!state.net.cable[id];
+const devByModem=addr=>Object.keys(state.devices).find(id=>state.devices[id].addrs.modem===addr);
+function netDeliver(src,dst,port,msg){
+  const dm=NET.running[dst], ports=NET.ports[dst];
+  if(!dm||dm.stopped||dm.state!=='running'||!netOn(dst)||!ports||!ports.has(port)) return false;
+  (dm.netTerm||dm.term).push('modem_message',state.devices[dst].addrs.modem,state.devices[src].addrs.modem,port,0,...msg);
+  return true;
+}
+function modemCall(id,m,a){
+  const ports=NET.ports[id]||(NET.ports[id]=new Set());
+  switch(m){
+    case 'isWireless': return [false];
+    case 'maxPacketSize': return [8192];
+    case 'isOpen': return [ports.has(a[0]|0)];
+    case 'open': {
+      const p=a[0]|0; if(p<0||p>65535) throw new Error('porta inválida');
+      if(ports.has(p)) return [false];
+      if(ports.size>=128) throw new Error('limite de 128 portas abertas');
+      ports.add(p); return [true];
+    }
+    case 'close': { if(a[0]==null) ports.clear(); else ports.delete(a[0]|0); return [true]; }
+    case 'send': case 'broadcast': {
+      const bc=m==='broadcast';
+      const port=(bc?a[0]:a[1])|0; const msg=bc?a.slice(1):a.slice(2);
+      if(port<0||port>65535) throw new Error('porta inválida');
+      if(msg.reduce((n,x)=>n+String(x).length,0)>8192) throw new Error('pacote maior que 8192 bytes');
+      if(!netOn(id)) return [false];
+      const alvoAddr=bc?null:devByModem(a[0]);
+      const alvos=bc?Object.keys(state.devices).filter(d=>d!==id):(alvoAddr?[alvoAddr]:[]);
+      let entregues=0;
+      alvos.forEach(d=>{ if(netOn(d)&&netDeliver(id,d,port,msg)) entregues++; });
+      const dstName=bc?'todos':(alvoAddr?state.devices[alvoAddr].short:String(a[0]).slice(0,8));
+      NET.log.push(new Date().toLocaleTimeString('pt-BR')+'  '+state.devices[id].short+' → '+dstName+'  :'+port+'  '+msg.map(String).join(' ')+'  ['+entregues+' recebido(s)]');
+      if(NET.log.length>200) NET.log.shift();
+      return [true];
+    }
+  }
+  throw new Error('modem: método inexistente '+m);
+}
 /* ===================== editor / execução / inspeção (UI compartilhada) ===================== */
 function buildEditor(o){
   const ta=h('textarea',{class:'ed',spellcheck:'false',wrap:'off',autocapitalize:'off'}); ta.value=o.getText();
@@ -1821,12 +1866,45 @@ function buildFileManager(o){
 
 /* ===================================== BOOT / EEPROM ===================================== */
 const display=$('#display');
-function teardown(){
-  if(!machine) return;
-  const m=machine; machine=null; bootGen++;
+function stopMachine(m,clear){
+  m.stopped=true;
+  if(machine===m) machine=null;
+  if(clear){ display.innerHTML=''; display.className='display'; }
+  m.frag=null;
   for(const t of [...TASKS.values()]) if(t.owner===m) killTask(t,'desligado');
   m.disposers.forEach(f=>{ try{ f(); }catch(e){} }); m.disposers=[];
+  if(NET.running[m.dev]===m) delete NET.running[m.dev];
+  NET.ports[m.dev]=new Set();
+}
+function teardown(){ if(machine) stopMachine(machine,true); }
+function stopAll(){
+  Object.values(NET.running).forEach(m=>stopMachine(m,m===machine));
   display.innerHTML=''; display.className='display';
+}
+function detachDisplay(){
+  const m=machine;
+  if(!m){ display.innerHTML=''; return; }
+  const f=document.createDocumentFragment();
+  while(display.firstChild) f.appendChild(display.firstChild);
+  m.frag=f; m.cls=display.className; machine=null; display.className='display';
+}
+function attachMachine(m){
+  display.innerHTML=''; display.className=m.cls; display.appendChild(m.frag); m.frag=null; machine=m;
+}
+function focusDevice(id){
+  const m=NET.running[id];
+  if(m&&!m.stopped&&m.state!=='halted'){
+    if(machine===m) return;
+    detachDisplay(); attachMachine(m); updateHeader(); return;
+  }
+  return bootMachine(id);
+}
+function powerDevice(devId,reboot){
+  if(reboot) return bootMachine(devId);
+  const wasShown=machine&&machine.dev===devId;
+  const m=NET.running[devId];
+  if(m) stopMachine(m,wasShown);
+  if(wasShown) showOff();
 }
 function showOff(){
   const dev=state.devices[state.current];
@@ -1867,17 +1945,20 @@ async function post(m,term,alive){
   await sleep(150);
 }
 async function bootMachine(devId){
-  teardown();
+  const old=NET.running[devId];
+  if(old) stopMachine(old,machine===old);
+  detachDisplay();
   const dev=state.devices[devId]; state.current=devId; save();
   const gen=++bootGen;
-  const m=machine={dev:devId,ctx:makeCtx(devId,null),gen,state:'booting',bootLog:'',disposers:[],pendingOS:null,os:null};
+  const m=machine={dev:devId,ctx:makeCtx(devId,null),gen,state:'booting',bootLog:'',disposers:[],pendingOS:null,os:null,stopped:false,frag:null,cls:'',netTerm:null};
+  NET.running[devId]=m;
   display.className='display dev-'+dev.profile; display.innerHTML='';
   updateHeader();
   if(!luaReady){ showNoLua(); m.state='halted'; return; }
-  const scr=new Screen(dev.res[0],dev.res[1]); const term=makeTerm(scr,dev,m); m.term=term;
+  const scr=new Screen(dev.res[0],dev.res[1]); const term=makeTerm(scr,dev,m); m.term=term; m.netTerm=term;
   display.appendChild(term.el); term.fit();
   scr.tap=s=>{ m.bootLog+=s; if(m.bootLog.length>20000) m.bootLog=m.bootLog.slice(-16000); };
-  const alive=()=>machine===m&&m.gen===bootGen;
+  const alive=()=>!m.stopped;
   const W=(t,c)=>{ const o=scr.fg; if(c!=null) scr.fg=c; scr.write(t); scr.fg=o; };
   const halt=()=>{ m.state='halted'; W('\nSistema parado. Use "Reiniciar / Boot" (ou corrija o /init.lua / EEPROM no painel).\n',GRAY); updateHeader(); };
   term.onInterrupt=()=>{ if(m.task&&!m.task.finished) killTask(m.task,'interrompido'); };
@@ -2171,7 +2252,7 @@ function startMiniOS(m){
   const apps={
     files:()=>wm.open({title:'Arquivos & HDDs (.lua)',icon:'📁',w:640,h:440,build:b=>b.appendChild(buildFileManager({devId:m.dev,diskId:m.ctx.rootId}))}),
     term:()=>wm.open({title:'Terminal OpenOS',icon:'⌨',w:620,h:430,build:(b,win)=>{
-      const scr=new Screen(72,22); const term=makeTerm(scr,dev,m); b.style.background='#000'; b.appendChild(term.el); term.fit();
+      const scr=new Screen(72,22); const term=makeTerm(scr,dev,m); m.netTerm=term; b.style.background='#000'; b.appendChild(term.el); term.fit();
       const sh=new Shell(m.ctx,term,{machine:m}); sh.start(); win.shell=sh; win.term=term;
       const prevClose=win.close; win.close=()=>{ sh.dispose(); term.dispose(); prevClose(); };
       win.el.querySelector('.wbar button:last-child').onclick=win.close; setTimeout(()=>term.focus(),50);
@@ -2258,7 +2339,7 @@ API={
   exportState:()=>JSON.stringify({app:'OpenComputersWebSim',v:1,exportedAt:new Date().toISOString(),state},null,1),
   importState(json,opt={}){
     const o=typeof json==='string'?JSON.parse(json):json; const s=migrate(JSON.parse(JSON.stringify(o.state||o)));
-    teardown(); state=s; persistNow(); emit('change'); updateHeader(); renderPanel();
+    stopAll(); state=s; persistNow(); emit('change'); updateHeader(); renderPanel();
     if(opt.boot!==false) bootMachine(state.current); return true;
   },
   exportLua(){
@@ -2278,10 +2359,10 @@ API={
   factoryReset(opt){
     if(!opt||opt.confirm!==true) throw new Error('factoryReset exige {confirm:true} (apaga TODOS os dados salvos)');
     try{ if(storage) storage.removeItem(KEY); }catch(e){} memStore={};
-    teardown(); state=defaultState(); persistNow(); emit('change'); updateHeader(); renderPanel(); return bootMachine(state.current);
+    stopAll(); state=defaultState(); persistNow(); emit('change'); updateHeader(); renderPanel(); return bootMachine(state.current);
   },
   listDevices:()=>Object.values(state.devices).map(d=>({id:d.id,icon:d.icon,name:d.name,profile:d.profile,activeOS:d.activeOS,bootOrder:d.bootOrder.slice(),disks:deviceDisks(d.id).map(x=>x.id),current:d.id===state.current})),
-  selectDevice(id){ needDev(id); state.current=id; changed(); return bootMachine(id); },
+  selectDevice(id){ needDev(id); state.current=id; changed(); return focusDevice(id); },
   listDisks:dev=>state.hdds.filter(d=>!dev||d.device===dev).map(d=>({id:d.id,label:d.label,device:d.device,used:VFS.used(d),capacity:d.capacity,init:initStatus(d),files:Object.keys(d.files).length})),
   addDisk(o={}){
     const n=state.hdds.reduce((a,d)=>Math.max(a,parseInt((d.id.match(/\d+$/)||[0])[0],10)||0),0)+1; const dev=o.device||state.current; needDev(dev);
@@ -2358,12 +2439,12 @@ function updateHeader(){
   const mh=$('#mhead'); if(mh) mh.textContent=dev.icon+' '+dev.name+' — HDDs: '+(deviceDisks(dev.id).map(d=>d.label).join(', ')||'nenhum')+' — boot: '+(dev.bootOrder.map(i=>(diskById(i)||{}).label).join(' > ')||'-');
 }
 let panelTab='disks';
-const TABS=[['disks','💾 Discos'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API']];
+const TABS=[['disks','💾 Discos'],['net','🔌 Rede'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API']];
 function renderPanel(){
   const p=$('#panel'); const keep=p.querySelector('.tabbody'); const st=keep?keep.scrollTop:0; p.textContent='';
   p.appendChild(h('div',{class:'tabs'},TABS.map(([k,t])=>h('button',{class:k===panelTab?'act':'',onclick:()=>{ panelTab=k; renderPanel(); }},t))));
   const body=h('div',{class:'tabbody'}); p.appendChild(body);
-  try{ body.appendChild({disks:tabDisks,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
+  try{ body.appendChild({disks:tabDisks,net:tabNet,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
   body.scrollTop=st;
 }
 function tabDisks(){
@@ -2439,6 +2520,19 @@ function tabBoot(){
       h('button',{onclick:()=>{ if(!luaReady){ msg.textContent='Lua indisponível'; return; } const r=callLua('__check',ta.value); msg.className=r[0]?'ok':'err'; msg.textContent=r[0]?'✔ sintaxe OK':'✖ '+r[1]; }},'✔ Sintaxe'),
       h('button',{onclick:()=>{ API.resetEEPROM(dv.id); ta.value=dv.eeprom.code; toast('BIOS padrão restaurada','ok'); }},'♻ BIOS padrão'),msg)));
   box.append(h('div',{class:'sec'},h('h3',null,'Log do último boot'),h('pre',{class:'log'},machine?machine.bootLog||'(vazio)':'(máquina desligada)')));
+  return box;
+}
+function tabNet(){
+  const box=h('div');
+  box.append(h('div',{class:'sec'},h('h3',null,'Cabo de rede (placa de rede cabeada)'),
+    h('div',{class:'mut'},'Só dispositivos com o cabo conectado trocam mensagens. O receptor precisa estar ligado e com a porta aberta (modem.open).')));
+  Object.values(state.devices).forEach(dv=>{
+    const ck=h('input',{type:'checkbox'}); ck.checked=netOn(dv.id);
+    ck.addEventListener('change',()=>{ state.net.cable[dv.id]=ck.checked; changed(); });
+    const mr=NET.running[dv.id]; const ligado=!!mr&&!mr.stopped&&mr.state==='running';
+    box.append(h('label',{class:'drow',style:'cursor:pointer'},ck,dv.icon+' '+dv.name,h('span',{class:'grow'}),h('span',{class:ligado?'ok':'mut'},ligado?'ligado':'desligado')));
+  });
+  box.append(h('h4',null,'Tráfego (últimas mensagens)'),h('pre',{class:'log'},NET.log.slice(-40).join('\n')||'(vazio)'));
   return box;
 }
 function tabState(){
@@ -2546,7 +2640,25 @@ const EXAMPLES=[
     '  data = data .. chunk',
     'end',
     'req.close()',
-    'print(#data .. " bytes recebidos de " .. url)'].join('\n')+'\n'}
+    'print(#data .. " bytes recebidos de " .. url)'].join('\n')+'\n'},
+  {name:'server.lua', desc:'Servidor de eco na rede cabeada (porta 123)', code:[
+    'local modem = component.modem',
+    'local PORT = 123',
+    'modem.open(PORT)',
+    'print("Servidor ouvindo na porta " .. PORT)',
+    'while true do',
+    '  local _, _, from, port, _, msg = event.pull("modem_message")',
+    '  print("recebido de " .. from:sub(1,8) .. ": " .. tostring(msg))',
+    '  modem.send(from, port, "eco: " .. tostring(msg))',
+    'end'].join('\n')+'\n'},
+  {name:'client.lua', desc:'Cliente que envia broadcast na porta 123 e aguarda resposta', code:[
+    'local modem = component.modem',
+    'local PORT = 123',
+    'modem.open(PORT)',
+    'modem.broadcast(PORT, "ola servidor")',
+    'local _, _, from, port, _, msg = event.pull(5, "modem_message")',
+    'if msg then print("resposta de " .. from:sub(1,8) .. ": " .. msg)',
+    'else print("sem resposta (cabo? servidor ligado? porta aberta?)") end'].join('\n')+'\n'}
 ];
 function tabExamples(){
   const dv=state.devices[state.current]; const box=h('div');
