@@ -1265,7 +1265,7 @@ function ctxComponents(ctx){
   out.push({addr:a.keyboard,type:'keyboard',label:''});
   ctxDisks(ctx).forEach(d=>out.push({addr:d.uuid,type:'filesystem',label:d.label+'  '+fmtB(VFS.used(d))+'/'+fmtB(d.capacity)}));
   if(dev.profile==='phone') out.push({addr:a.robot,type:'robot',label:'robot'});
-  if(dev.profile==='printer') out.push({addr:a.printer,type:'printer3d',label:'Impressora 3D'});
+  out.push({addr:state.devices.printer.addrs.printer,type:'printer3d',label:'Impressora 3D'});
   const _cOn=!!state.net.cable[ctx.devId], _wOn=!!state.net.wireless[ctx.devId];
   out.push({addr:a.modem,type:'modem',label:(_cOn?'cabo':'sem cabo')+(_wOn?' + Wi-Fi':'')});
   if(dev.inet) out.push({addr:a.inet,type:'internet',label:'Internet Card'});
@@ -1370,7 +1370,7 @@ function invoke(t,addr,m,a){
   if(addr===ad.inet){ switch(m){ case 'isHttpEnabled': return [true]; case 'isTcpEnabled': return [false]; case 'maxReadBufferSize': return [2048]; default: throw new Error('internet: método não suportado: '+m); } }
   if(addr===ad.keyboard||addr===ad.computer) return [];
   if(addr===ad.modem) return modemCall(ctx.devId,m,a);
-  if(addr===ad.printer) return printerCall(dev,m,a);
+  if(addr===state.devices.printer.addrs.printer) return printerCall(state.devices.printer,m,a);
   const disk=ctxDisks(ctx).find(x=>x.uuid===addr);
   if(disk) return diskCall(disk,m,a);
   throw new Error('componente inexistente: '+addr);
