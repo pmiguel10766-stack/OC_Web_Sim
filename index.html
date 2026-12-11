@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -35,6 +36,7 @@ main.nopanel #panel{display:none}
 .display.dev-phone{max-width:430px;border-radius:22px;padding:12px 8px}
 .display.dev-pc{max-width:900px}
 .display.dev-server{max-width:1200px}
+.display.dev-printer{max-width:430px}
 .display.gui{padding:0;height:580px;overflow:hidden;position:relative}
 .display.dev-phone.gui{height:620px}
 .display.dev-server.gui{height:700px}
@@ -1056,7 +1058,8 @@ const TIER_RES={1:[50,16],2:[80,25],3:[160,50]};   // máximo de resolução por
 const DEV_DEF={
   phone:{icon:'📱',name:'Tablet / Robot',short:'Tablet',profile:'phone',res:[50,16],ram:262144,tier:1,os:'OpenOS-V2'},
   pc:{icon:'🖥',name:'Computador / Terminal',short:'Computador',profile:'pc',res:[80,25],ram:524288,tier:2,os:'OpenOS-V2'},
-  server:{icon:'💻',name:'Servidor / PC',short:'Servidor',profile:'server',res:[120,36],ram:2097152,tier:3,os:'MiniOS'}
+  server:{icon:'💻',name:'Servidor / PC',short:'Servidor',profile:'server',res:[120,36],ram:2097152,tier:3,os:'MiniOS'},
+  printer:{icon:'🖨',name:'Impressora 3D',short:'Impressora',profile:'printer',res:[50,16],ram:262144,tier:1,os:'OpenOS-V2'}
 };
 function rebuildDirs(d){
   for(const p in d.files){ let cur=''; const parts=p.split('/').filter(Boolean); parts.pop(); for(const s of parts){ cur+='/'+s; d.dirs[cur]=1; } }
@@ -1070,10 +1073,10 @@ function newDevice(id){
   const def=DEV_DEF[id];
   return {id,icon:def.icon,name:def.name,short:def.short,profile:def.profile,res:def.res.slice(),ram:def.ram,tier:def.tier,inet:true,bootOrder:[],activeOS:def.os,
     eeprom:{label:'EEPROM (Lua BIOS)',code:EEPROM_DEFAULT(),data:''},
-    addrs:{computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid(),modem:uuid()}};
+    addrs:{computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),printer:uuid(),inet:uuid(),modem:uuid()}};
 }
 function defaultState(){
-  const S={v:1,current:'pc',devices:{phone:newDevice('phone'),pc:newDevice('pc'),server:newDevice('server')},hdds:[],net:{cable:{pc:true,server:true,phone:true},wireless:{pc:true,server:true,phone:true},strength:{pc:400,server:400,phone:400}}};
+  const S={v:1,current:'pc',devices:{phone:newDevice('phone'),pc:newDevice('pc'),server:newDevice('server'),printer:newDevice('printer')},hdds:[],net:{cable:{pc:true,server:true,phone:true},wireless:{pc:true,server:true,phone:true},strength:{pc:400,server:400,phone:400}}};
   const add=(n,dev,sets)=>{ S.hdds.push(newDisk('hdd'+n,'HDD '+n,dev,sets)); S.devices[dev].bootOrder.push('hdd'+n); };
   add(1,'pc',['openos','pc-host']);
   add(2,'pc',['data']);
@@ -1091,7 +1094,7 @@ function migrate(s){
     d.res=d.res||def.res.slice(); d.ram=d.ram||def.ram; d.tier=TIER_RES[d.tier]?d.tier:def.tier;
     { const mx=TIER_RES[d.tier]; if(d.res[0]>mx[0]||d.res[1]>mx[1]) d.res=mx.slice(); } d.activeOS=OS_LIST.includes(d.activeOS)?d.activeOS:def.os;
     d.eeprom=d.eeprom||{}; d.eeprom.label=d.eeprom.label||'EEPROM (Lua BIOS)'; if(typeof d.eeprom.code!=='string'||!d.eeprom.code.trim()) d.eeprom.code=EEPROM_DEFAULT(); d.eeprom.data=d.eeprom.data||'';
-    d.addrs=Object.assign({computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),inet:uuid(),modem:uuid()},d.addrs||{});
+    d.addrs=Object.assign({computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),printer:uuid(),inet:uuid(),modem:uuid()},d.addrs||{});
     d.bootOrder=Array.isArray(d.bootOrder)?d.bootOrder:[]; d.inet=d.inet!==false;
   }
   s.hdds=s.hdds.filter(x=>x&&x.id&&typeof x.files==='object');
@@ -1262,6 +1265,7 @@ function ctxComponents(ctx){
   out.push({addr:a.keyboard,type:'keyboard',label:''});
   ctxDisks(ctx).forEach(d=>out.push({addr:d.uuid,type:'filesystem',label:d.label+'  '+fmtB(VFS.used(d))+'/'+fmtB(d.capacity)}));
   if(dev.profile==='phone') out.push({addr:a.robot,type:'robot',label:'robot'});
+  if(dev.profile==='printer') out.push({addr:a.printer,type:'printer3d',label:'Impressora 3D'});
   const _cOn=!!state.net.cable[ctx.devId], _wOn=!!state.net.wireless[ctx.devId];
   out.push({addr:a.modem,type:'modem',label:(_cOn?'cabo':'sem cabo')+(_wOn?' + Wi-Fi':'')});
   if(dev.inet) out.push({addr:a.inet,type:'internet',label:'Internet Card'});
@@ -1366,6 +1370,7 @@ function invoke(t,addr,m,a){
   if(addr===ad.inet){ switch(m){ case 'isHttpEnabled': return [true]; case 'isTcpEnabled': return [false]; case 'maxReadBufferSize': return [2048]; default: throw new Error('internet: método não suportado: '+m); } }
   if(addr===ad.keyboard||addr===ad.computer) return [];
   if(addr===ad.modem) return modemCall(ctx.devId,m,a);
+  if(addr===ad.printer) return printerCall(dev,m,a);
   const disk=ctxDisks(ctx).find(x=>x.uuid===addr);
   if(disk) return diskCall(disk,m,a);
   throw new Error('componente inexistente: '+addr);
@@ -2456,12 +2461,12 @@ function updateHeader(){
   const mh=$('#mhead'); if(mh) mh.textContent=dev.icon+' '+dev.name+' — HDDs: '+(deviceDisks(dev.id).map(d=>d.label).join(', ')||'nenhum')+' — boot: '+(dev.bootOrder.map(i=>(diskById(i)||{}).label).join(' > ')||'-');
 }
 let panelTab='disks';
-const TABS=[['disks','💾 Discos'],['net','🔌 Rede'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API']];
+const TABS=[['disks','💾 Discos'],['net','🔌 Rede'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API'],['printer','🖨 Impressora 3D']];
 function renderPanel(){
   const p=$('#panel'); const keep=p.querySelector('.tabbody'); const st=keep?keep.scrollTop:0; p.textContent='';
   p.appendChild(h('div',{class:'tabs'},TABS.map(([k,t])=>h('button',{class:k===panelTab?'act':'',onclick:()=>{ panelTab=k; renderPanel(); }},t))));
   const body=h('div',{class:'tabbody'}); p.appendChild(body);
-  try{ body.appendChild({disks:tabDisks,net:tabNet,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
+  try{ body.appendChild({disks:tabDisks,net:tabNet,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi,printer:tabPrinter}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
   body.scrollTop=st;
 }
 function tabDisks(){
@@ -2606,6 +2611,102 @@ function tabApi(){
     h('pre',{class:'log',style:'margin-top:8px'},'OpenComputersAPI.addDisk({label:"HDD 6",template:"minios"});\nOpenComputersAPI.writeFile("hdd1","/home/oi.lua",\'print("oi")\');\nOpenComputersAPI.scanLua({query:"oi"});\nOpenComputersAPI.setOS("MiniOS");'));
 }
 
+/* ============================== Impressora 3D ============================== */
+function getPrinter(dv){ return dv.printer||(dv.printer={label:'',shapes:[],busy:false,items:0}); }
+function printerCall(dev,m,a){
+  const P=getPrinter(dev);
+  switch(m){
+    case 'getLabel': return [P.label||''];
+    case 'setLabel': P.label=String(a[0]||'').slice(0,32); changed(); return [P.label];
+    case 'reset': P.shapes=[]; changed(); return [];
+    case 'addShape': {
+      if(P.shapes.length>=32) throw new Error('limite de 32 formas');
+      const v=a.slice(0,6).map(Number);
+      if(v.length<6||v.some(x=>Number.isNaN(x))) throw new Error('coordenadas inválidas');
+      P.shapes.push({b:v.map(x=>Math.max(0,Math.min(1,x)))}); changed(); return [];
+    }
+    case 'status': return [P.busy?'busy':'idle'];
+    case 'commit': {
+      if(!P.shapes.length) throw new Error('nenhuma forma adicionada');
+      if(P.busy) throw new Error('impressora ocupada');
+      const n=Math.max(1,Math.min(64,Math.floor(Number(a[0])||1)));
+      P.busy=true; emit('change');
+      setTimeout(()=>{ P.busy=false; P.items+=n; changed(); },1500*n);
+      return [];
+    }
+  }
+  throw new Error('printer3d: método inexistente '+m);
+}
+function drawModel(cv,shapes,rx,ry){
+  const c=cv.getContext('2d'), W=cv.width, H=cv.height, S=Math.min(W,H)*0.55;
+  c.clearRect(0,0,W,H);
+  const proj=(x,y,z)=>{
+    const X=x-.5,Y=y-.5,Z=z-.5;
+    const x1=X*Math.cos(ry)+Z*Math.sin(ry), z1=-X*Math.sin(ry)+Z*Math.cos(ry);
+    const y1=Y*Math.cos(rx)-z1*Math.sin(rx);
+    return [W/2+x1*S, H/2-y1*S];
+  };
+  const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const box=(b,color,dash)=>{
+    const [x1,y1,z1,x2,y2,z2]=b;
+    const v=[[x1,y1,z1],[x2,y1,z1],[x2,y2,z1],[x1,y2,z1],[x1,y1,z2],[x2,y1,z2],[x2,y2,z2],[x1,y2,z2]].map(p=>proj(...p));
+    c.strokeStyle=color; c.setLineDash(dash?[4,4]:[]); c.beginPath();
+    E.forEach(([p,q])=>{ c.moveTo(v[p][0],v[p][1]); c.lineTo(v[q][0],v[q][1]); }); c.stroke();
+  };
+  box([0,0,0,1,1,1],'#30363d',true);            // volume de impressão
+  shapes.forEach(s=>box(s.b,'#58a6ff',false));  // peças
+}
+function tabPrinter(){
+  const dv=state.devices.printer, P=getPrinter(dv), box=h('div');
+  box.append(h('div',{class:'sec'},h('h3',null,'🖨 Impressora 3D'),
+    h('div',{class:'mut'},'Modo 1: monte e imprima peças. Modo 2: veja o modelo girando em 3D.')),
+    h('div',{class:'row'},
+      h('button',{class:'pri',onclick:openPrinterMode1},'🖨 3D em Impressora 3D'),
+      h('button',{class:'act',onclick:openModelMode2},'🧊 3D em modelo')),
+    h('div',{class:'mut',style:'margin-top:8px'},'Formas: '+P.shapes.length+' · Peças impressas: '+P.items+' · Status: '+(P.busy?'imprimindo…':'ocioso')));
+  return box;
+}
+function openPrinterMode1(){
+  const dv=state.devices.printer, P=getPrinter(dv), box=h('div',{class:'pad'});
+  const lbl=h('input',{value:P.label||'',placeholder:'rótulo da peça',class:'grow'});
+  lbl.addEventListener('change',()=>{ P.label=lbl.value.slice(0,32); changed(); });
+  const inp=[0,0,0,1,1,1].map(v=>h('input',{type:'number',step:'0.1',min:'0',max:'1',value:v,style:'width:62px'}));
+  const qty=h('input',{type:'number',min:'1',max:'64',value:'1',style:'width:70px'});
+  const list=h('div'), stat=h('div',{class:'mut'});
+  const draw=()=>{
+    list.textContent='';
+    P.shapes.forEach((s,i)=>list.appendChild(h('div',{class:'drow'},h('code',{class:'grow'},'('+s.b.join(', ')+')'),
+      h('button',{class:'dng',onclick:()=>{ P.shapes.splice(i,1); changed(); draw(); }},'🗑'))));
+    if(!P.shapes.length) list.appendChild(h('div',{class:'mut'},'Nenhuma forma. Adicione um bloco abaixo.'));
+    stat.textContent='Status: '+(P.busy?'🟡 imprimindo…':'🟢 ocioso')+' · peças impressas: '+P.items;
+  };
+  box.append(
+    h('div',{class:'row'},h('span',{class:'mut'},'Rótulo:'),lbl),
+    h('div',{class:'sec',style:'margin-top:8px'},h('h3',null,'Bloco (coordenadas de 0 a 1)'),
+      h('div',{class:'row'},'x1 y1 z1 x2 y2 z2:',inp),
+      h('div',{class:'row',style:'margin-top:6px'},
+        h('button',{onclick:()=>{ try{ printerCall(dv,'addShape',inp.map(i=>Number(i.value))); draw(); }catch(e){ toast(e.message,'err'); } }},'＋ Forma'),
+        h('button',{class:'dng',onclick:()=>{ P.shapes=[]; changed(); draw(); }},'Limpar'))),
+    list,
+    h('div',{class:'row',style:'margin-top:10px'},'Quantidade:',qty,
+      h('button',{class:'pri',onclick:()=>{ try{ printerCall(dv,'commit',[Number(qty.value)||1]); toast('Impressão iniciada','ok'); draw(); }catch(e){ toast(e.message,'err'); } }},'🖨 Imprimir')),
+    stat);
+  draw();
+  const iv=setInterval(()=>{ if(!box.isConnected){ clearInterval(iv); return; } draw(); },500);
+  openModal('🖨 3D em Impressora 3D',box,{wide:true});
+}
+function openModelMode2(){
+  const P=getPrinter(state.devices.printer);
+  const cv=h('canvas',{width:520,height:360,style:'width:100%;max-width:520px;background:#050608;border-radius:8px;touch-action:none;cursor:grab'});
+  let rx=-0.5, ry=0.6, drag=null;
+  const draw=()=>drawModel(cv,P.shapes,rx,ry);
+  cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,rx,ry}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove',e=>{ if(!drag) return; ry=drag.ry+(e.clientX-drag.x)*0.01; rx=drag.rx+(e.clientY-drag.y)*0.01; draw(); });
+  cv.addEventListener('pointerup',()=>{ drag=null; });
+  openModal('🧊 3D em modelo',h('div',{class:'pad'},cv,
+    h('div',{class:'mut'},'Arraste para girar · '+P.shapes.length+' forma(s) · '+(P.label||'sem rótulo'))),{wide:true});
+  draw();
+}
 
 /* ============================== Diagnóstico de componentes ============================== */
 function tabDiag(){
@@ -2705,7 +2806,7 @@ function tabExamples(){
   if(!disks.length){ box.append(h('div',{class:'mut'},'Este dispositivo não tem HDD. Adicione um na aba Discos.')); return box; }
   box.append(h('div',{class:'row',style:'margin-bottom:8px'},dsel,dir));
   EXAMPLES.forEach(ex=>{
-    box.append(h('div',{class:'drow',style:'display:block'},
+    box.appendChild(h('div',{class:'drow',style:'display:block'},
       h('div',{class:'row'},h('b',null,ex.name),h('span',{class:'mut grow'},ex.desc),
         h('button',{class:'pri',onclick:()=>{
           const d=diskById(dsel.value); if(!d){ msg.textContent='HDD inválido'; return; }
@@ -2737,3 +2838,4 @@ let _pt=0; on('change',()=>{ clearTimeout(_pt); _pt=setTimeout(renderPanel,60); 
 </script>
 </body>
 </html>
+```
