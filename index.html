@@ -1071,7 +1071,7 @@ function newDisk(id,label,device,sets,capacity){
 }
 function newDevice(id){
   const def=DEV_DEF[id];
-  return {id,icon:def.icon,name:def.name,short:def.short,profile:def.profile,res:def.res.slice(),ram:def.ram,tier:def.tier,inet:true,bootOrder:[],activeOS:def.os,
+  return {id,icon:def.icon,name:def.name,short:def.short,profile:def.profile,res:def.res.slice(),ram:def.ram,tier:def.tier,inet:true,bootOrder:[],activeOS:def.os,energy:100,drain:false,drainRate:6,
     eeprom:{label:'EEPROM (Lua BIOS)',code:EEPROM_DEFAULT(),data:''},
     addrs:{computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),printer:uuid(),inet:uuid(),modem:uuid()}};
 }
@@ -1096,6 +1096,7 @@ function migrate(s){
     d.eeprom=d.eeprom||{}; d.eeprom.label=d.eeprom.label||'EEPROM (Lua BIOS)'; if(typeof d.eeprom.code!=='string'||!d.eeprom.code.trim()) d.eeprom.code=EEPROM_DEFAULT(); d.eeprom.data=d.eeprom.data||'';
     d.addrs=Object.assign({computer:uuid(),eeprom:uuid(),gpu:uuid(),screen:uuid(),keyboard:uuid(),robot:uuid(),printer:uuid(),inet:uuid(),modem:uuid()},d.addrs||{});
     d.bootOrder=Array.isArray(d.bootOrder)?d.bootOrder:[]; d.inet=d.inet!==false;
+    d.energy=(typeof d.energy==='number'&&isFinite(d.energy))?Math.max(0,Math.min(100,d.energy)):100; d.drain=!!d.drain; d.drainRate=Number(d.drainRate)>0?Number(d.drainRate):6;
   }
   s.hdds=s.hdds.filter(x=>x&&x.id&&typeof x.files==='object');
   const seen=new Set();
@@ -1404,7 +1405,7 @@ const HOST={
       case 'uptime': return (performance.now()-ctx.t0)/1000;
       case 'free': return Math.round(dev.ram*0.72);
       case 'total': return dev.ram;
-      case 'energy': return 9000;
+      case 'energy': return Math.round((dev.energy??100)*100);
       case 'maxenergy': return 10000;
       case 'isrobot': return dev.profile==='phone';
       case 'bootaddr': { const d=diskById(ctx.rootId); return d?d.uuid:null; }
@@ -1971,6 +1972,7 @@ async function bootMachine(devId){
   if(old) stopMachine(old,machine===old);
   detachDisplay();
   const dev=state.devices[devId]; state.current=devId; save();
+  if((dev.energy??100)<=0){ showOff('⚡ Sem energia (0%) — carregue na aba Elétrica.'); emit('change'); return; }
   const gen=++bootGen;
   const m=machine={dev:devId,ctx:makeCtx(devId,null),gen,state:'booting',bootLog:'',disposers:[],pendingOS:null,os:null,stopped:false,frag:null,cls:'',netTerm:null};
   NET.running[devId]=m;
@@ -2461,12 +2463,12 @@ function updateHeader(){
   const mh=$('#mhead'); if(mh) mh.textContent=dev.icon+' '+dev.name+' — HDDs: '+(deviceDisks(dev.id).map(d=>d.label).join(', ')||'nenhum')+' — boot: '+(dev.bootOrder.map(i=>(diskById(i)||{}).label).join(' > ')||'-');
 }
 let panelTab='disks';
-const TABS=[['disks','💾 Discos'],['net','🔌 Rede'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API'],['printer','🖨 Impressora 3D']];
+const TABS=[['disks','💾 Discos'],['net','🔌 Rede'],['scan','🔎 Scan .lua'],['boot','🧠 Boot/EEPROM'],['diag','🩺 Diagnóstico'],['examples','📦 Exemplos'],['state','🗃 Estado'],['api','📚 API'],['printer','🖨 Impressora 3D'],['energy','🔋 Elétrica']];
 function renderPanel(){
   const p=$('#panel'); const keep=p.querySelector('.tabbody'); const st=keep?keep.scrollTop:0; p.textContent='';
   p.appendChild(h('div',{class:'tabs'},TABS.map(([k,t])=>h('button',{class:k===panelTab?'act':'',onclick:()=>{ panelTab=k; renderPanel(); }},t))));
   const body=h('div',{class:'tabbody'}); p.appendChild(body);
-  try{ body.appendChild({disks:tabDisks,net:tabNet,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi,printer:tabPrinter}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
+  try{ body.appendChild({disks:tabDisks,net:tabNet,scan:tabScan,boot:tabBoot,diag:tabDiag,examples:tabExamples,state:tabState,api:tabApi,printer:tabPrinter,energy:tabEnergy}[panelTab]()); }catch(e){ body.appendChild(h('div',{class:'err'},String(e.message))); console.error(e); }
   body.scrollTop=st;
 }
 function tabDisks(){
@@ -2818,6 +2820,53 @@ function tabExamples(){
       h('pre',{class:'log',style:'margin-top:4px;max-height:140px'},ex.code)));
   });
   box.append(msg);
+  return box;
+}
+
+
+/* ============================================ energia (aba Elétrica) ============================================ */
+function fmtPct(v){ return Math.round(v)+'%'; }
+function setEnergy(devId,v){ const d=state.devices[devId]; d.energy=Math.max(0,Math.min(100,Number(v)||0)); save(); }
+setInterval(()=>{
+  let changed=false;
+  for(const id of Object.keys(state.devices)){
+    const d=state.devices[id], m=NET.running[id];
+    if(!d.drain||d.energy<=0||!m||m.stopped) continue;
+    d.energy=Math.max(0,d.energy-d.drainRate/60); changed=true;
+    if(d.energy<=0){ d.energy=0; powerDevice(id,false,'⚡ Sem energia (0%)'); }
+  }
+  if(changed) save();
+},1000);
+function tabEnergy(){
+  const dev=state.devices[state.current];
+  const box=h('div',{});
+  const fill=h('i',{style:'display:block;height:100%;width:0;transition:width .25s'});
+  const info=h('div',{class:'mut',style:'margin-bottom:6px'});
+  const paint=()=>{
+    const v=dev.energy; fill.style.width=v+'%';
+    fill.style.background=v<=20?'var(--err)':v<=50?'var(--warn)':'var(--ok)';
+    info.textContent=dev.icon+' '+dev.name+' · '+fmtPct(v)+' · '+(NET.running[dev.id]?'ligado':'desligado');
+  };
+  const bar=h('div',{style:'height:12px;background:#0b0f14;border:1px solid var(--bd);border-radius:6px;overflow:hidden;margin:6px 0'},fill);
+  const slider=h('input',{type:'range',min:'0',max:'100',step:'1',value:String(Math.round(dev.energy)),style:'width:100%'});
+  slider.addEventListener('input',()=>{ setEnergy(dev.id,slider.value); paint(); });
+  const presets=h('div',{class:'row'});
+  for(let v=0;v<=100;v+=10){
+    presets.appendChild(h('button',{class:'elv',onclick:()=>{ setEnergy(dev.id,v); slider.value=String(v); paint(); }},v+'%'));
+  }
+  const drain=h('input',{type:'checkbox',checked:dev.drain,onchange:e=>{ dev.drain=e.target.checked; save(); }});
+  const rate=h('input',{type:'number',min:'0.1',step:'0.5',value:String(dev.drainRate),style:'width:70px',onchange:e=>{ dev.drainRate=Number(e.target.value)>0?Number(e.target.value):6; save(); }});
+  const ativar=h('button',{class:'pri',onclick:()=>{ if(dev.energy<=0) setEnergy(dev.id,100); bootMachine(dev.id); }},'⏻ Ligar '+dev.short);
+  box.append(
+    h('div',{class:'sec'},h('h3',null,'Nível de energia'),info,bar,slider,
+      h('div',{class:'mut',style:'font-size:12px;margin:4px 0'},'Atalhos:'),presets),
+    h('div',{class:'sec'},h('h3',null,'Consumo'),
+      h('div',{class:'row'},drain,h('span',null,'Consumir energia com o aparelho ligado'),h('span',{class:'mut'},'taxa'),rate,h('span',{class:'mut'},'% por minuto')),
+      h('div',{class:'mut',style:'font-size:12px;margin-top:4px'},'Em 0% o aparelho desliga e não liga até ser carregado.')),
+    h('div',{class:'row'},ativar)
+  );
+  paint();
+  const iv=setInterval(()=>{ if(!box.isConnected){ clearInterval(iv); return; } paint(); },500);
   return box;
 }
 
